@@ -105,6 +105,10 @@ def build_stream_wheel_html(variant: str = "pro", booth_shop_url: str = "#booth-
       width: 100%; height: 100%;
       display: flex; align-items: center; justify-content: center;
       padding: __STAGE_PAD__;
+      transition: padding-right 0.2s ease;
+    }
+    @media (min-width: 980px) {
+      body.drawer-open .stage-wrap { padding-right: 395px; }
     }
 
     .widget-box {
@@ -746,15 +750,21 @@ __SHARED_SE_JS__
       drawWheel();
     });
     document.getElementById('btnToggleDrawer').addEventListener('click', () => {
-      document.getElementById('settingsDrawer').classList.toggle('open');
+      const open = document.getElementById('settingsDrawer').classList.toggle('open');
+      document.body.classList.toggle('drawer-open', open);
     });
     document.getElementById('btnCloseDrawer').addEventListener('click', () => {
       document.getElementById('settingsDrawer').classList.remove('open');
+      document.body.classList.remove('drawer-open');
     });
     document.getElementById('btnToggleStreamMode').addEventListener('click', () => {
       document.body.classList.toggle('stream-mode');
       document.getElementById('settingsDrawer').classList.remove('open');
+      document.body.classList.remove('drawer-open');
     });
+    if (document.getElementById('settingsDrawer').classList.contains('open')) {
+      document.body.classList.add('drawer-open');
+    }
 
     window.addEventListener('keydown', (e) => {
       if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
