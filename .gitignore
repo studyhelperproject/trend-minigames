@@ -1,0 +1,5 @@
+
+# Keep paid BOOTH release ZIPs local-only (not exposed in public GitHub repo)
+booth_release/*.zip
+__pycache__/
+booth_studio/__pycache__/
