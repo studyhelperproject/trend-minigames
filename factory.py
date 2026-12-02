@@ -1577,6 +1577,15 @@ def build_all() -> dict:
     (internal_dir / "marketing.html").write_text(marketing_html, encoding="utf-8")
 
     # Generate sitemap.xml
+    # Generate sitemap.xml (include BOOTH live demo pages)
+    booth_demo_urls = [
+        (f"{SITE_BASE_URL}/booth-demo/", "1.0"),
+        (f"{SITE_BASE_URL}/booth-demo/wheel/", "1.0"),
+        (f"{SITE_BASE_URL}/booth-demo/counter/", "1.0"),
+        (f"{SITE_BASE_URL}/booth-demo/ticker/", "0.9"),
+    ]
+    sitemap_urls.extend(booth_demo_urls)
+
     today_iso = datetime.date.today().isoformat()
     sitemap_entries = "\n".join(
         f"""  <url>
@@ -1628,9 +1637,13 @@ Sitemap: {SITE_BASE_URL}/sitemap.xml
     shutil.copytree(DIST_DIR, DOCS_DIR)
     (DOCS_DIR / ".nojekyll").write_text("", encoding="utf-8")
 
+    from build_booth_products import build_all_booth_deliverables
+    booth_res = build_all_booth_deliverables()
+
     return {
         "built_games": len(themes),
         "built_tools": len(PRACTICAL_TOOLS),
+        "built_booth_zips": len(booth_res["zips"]),
         "sitemap_urls": len(sitemap_urls),
         "dist_dir": str(DIST_DIR),
         "docs_dir": str(DOCS_DIR),

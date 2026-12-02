@@ -27,3 +27,7 @@ https://studyhelperproject.github.io/trend-minigames/games/kiritama-voucher-snak
 https://studyhelperproject.github.io/trend-minigames/games/semicon-supply-match3/
 https://studyhelperproject.github.io/trend-minigames/games/threads-custom-like-lightsout/
 https://studyhelperproject.github.io/trend-minigames/games/sns-buzzword-reversi/
+https://studyhelperproject.github.io/trend-minigames/booth-demo/
+https://studyhelperproject.github.io/trend-minigames/booth-demo/wheel/
+https://studyhelperproject.github.io/trend-minigames/booth-demo/counter/
+https://studyhelperproject.github.io/trend-minigames/booth-demo/ticker/
