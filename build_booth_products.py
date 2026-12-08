@@ -16,6 +16,11 @@ from PIL import Image, ImageDraw, ImageFont
 
 from booth_studio.common import THEMES, build_offline_guide_html, cf_demo_tracking_js
 from booth_studio.counter_builder import build_stream_counter_html
+from booth_studio.gif_builder import (
+    make_counter_demo_gif,
+    make_pack_demo_gif,
+    make_wheel_demo_gif,
+)
 from booth_studio.ticker_builder import build_stream_ticker_html
 from booth_studio.wheel_builder import build_stream_wheel_html
 
@@ -391,9 +396,10 @@ def build_listing_guide() -> str:
 - **カテゴリ**: ソフトウェア・ハードウェア（または 素材データ ＞ その他）
 - **商品名**:
   `【OBS透過・無料版あり】配信用カスタム抽選ルーレット＆スロット・ガチャ「StreamWheel PRO」全8テーマ・効果音・重み付け対応`
-- **サムネイル画像**:
+- **サムネイル画像（BOOTHは動くGIF登録対応！）**:
   1枚目: `booth_release/thumbnails/01_streamwheel_thumb.png`
-  2枚目: `booth_release/thumbnails/04_themes_preview.png`
+  2枚目（動くプレビューGIF）: `booth_release/thumbnails/01_streamwheel_demo.gif`
+  3枚目: `booth_release/thumbnails/04_themes_preview.png`
 - **バリエーション設定**:
   1. `FREEお試し版（2テーマ・最大6項目）` — 価格: **`0円`** — ファイル: `booth_release/01_StreamWheel_FREE.zip`
   2. `PRO完全版（全8テーマ・3演出・項目無制限・確率重み＆重複なし）` — 価格: **`980円`** — ファイル: `booth_release/01_StreamWheel_PRO.zip`
@@ -440,9 +446,10 @@ def build_listing_guide() -> str:
 ## 商品②：StreamCounter & Board（無料版＋PRO版をバリエーション登録！）
 - **商品名**:
   `【OBS透過・無料版あり】デスカウンター・対戦勝敗・参加型順番待ち・ポモドーロ時計 4-in-1統合ボード「StreamCounter & Board PRO」全8テーマ`
-- **サムネイル画像**:
+- **サムネイル画像（BOOTHは動くGIF登録対応！）**:
   1枚目: `booth_release/thumbnails/02_streamcounter_thumb.png`
-  2枚目: `booth_release/thumbnails/04_themes_preview.png`
+  2枚目（動くプレビューGIF）: `booth_release/thumbnails/02_streamcounter_demo.gif`
+  3枚目: `booth_release/thumbnails/04_themes_preview.png`
 - **バリエーション設定**:
   1. `FREEお試し版（デスカウンター＆リアルタイム時計・2テーマ）` — 価格: **`0円`** — ファイル: `booth_release/02_StreamCounterBoard_FREE.zip`
   2. `PRO完全版（全4モード統合・全8テーマ・自動保存）` — 価格: **`980円`** — ファイル: `booth_release/02_StreamCounterBoard_PRO.zip`
@@ -473,11 +480,12 @@ def build_listing_guide() -> str:
 ## 商品③：OBS配信者コンプリートパック（主力高単価商品！）
 - **商品名**:
   `【お得セット＋限定特典】OBS配信者スターター＆企画演出コンプリートパック（ルーレット＋4-in-1カウンター＋自動ルールボード＆テロップ）全8テーマ`
-- **サムネイル画像**:
+- **サムネイル画像（BOOTHは動くGIF登録対応！）**:
   1枚目: `booth_release/thumbnails/03_completepack_thumb.png`
-  2枚目: `booth_release/thumbnails/04_themes_preview.png`
-  3枚目: `booth_release/thumbnails/01_streamwheel_thumb.png`
-  4枚目: `booth_release/thumbnails/02_streamcounter_thumb.png`
+  2枚目（動くプレビューGIF）: `booth_release/thumbnails/03_completepack_demo.gif`
+  3枚目: `booth_release/thumbnails/04_themes_preview.png`
+  4枚目: `booth_release/thumbnails/01_streamwheel_thumb.png`
+  5枚目: `booth_release/thumbnails/02_streamcounter_thumb.png`
 - **価格**: **`1,680円`**（ファイル: `booth_release/03_OBS_Streamer_CompletePack_PRO.zip`）
 - **BOOTH タグ**:
   `OBS` `OBS素材` `VTuber` `配信素材` `配信画面` `ルーレット` `デスカウンター` `参加型` `オーバーレイ` `セット`
@@ -598,11 +606,16 @@ def build_all_booth_deliverables(booth_shop_url: str = DEFAULT_BOOTH_URL) -> dic
         write_zip(zp, contents)
         zip_sizes[zname] = zp.stat().st_size
 
-    # 3. Generate 1200x1200 BOOTH thumbnails
+    # 3. Generate 1200x1200 BOOTH thumbnails & 720x720 animated promo GIFs
     make_wheel_thumbnail(THUMB_DIR / "01_streamwheel_thumb.png")
     make_counter_thumbnail(THUMB_DIR / "02_streamcounter_thumb.png")
     make_pack_thumbnail(THUMB_DIR / "03_completepack_thumb.png")
     make_themes_gallery_image(THUMB_DIR / "04_themes_preview.png")
+    gifs = [
+        make_wheel_demo_gif(THUMB_DIR / "01_streamwheel_demo.gif"),
+        make_counter_demo_gif(THUMB_DIR / "02_streamcounter_demo.gif"),
+        make_pack_demo_gif(THUMB_DIR / "03_completepack_demo.gif"),
+    ]
 
     # 4. Write listing guide
     guide_md = build_listing_guide()
@@ -622,6 +635,7 @@ def build_all_booth_deliverables(booth_shop_url: str = DEFAULT_BOOTH_URL) -> dic
     return {
         "zips": zip_sizes,
         "thumbnails": sorted(p.name for p in THUMB_DIR.glob("*.png")),
+        "gifs": gifs,
         "listing_guide": str(RELEASE_DIR / "BOOTH_LISTING_GUIDE.md"),
         "demo_urls": [
             f"{DEMO_BASE_URL}/",
