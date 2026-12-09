@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>【OBS参加型配信】視聴者の順番待ちリスト＆デスカウンターを無料透過表示する方法 | StreamTools Studio</title>
+  <meta name="description" content="OBSのゲーム実況・参加型配信で必須の「順番待ちキュー」「デスカウンター」「対戦勝敗・連勝数」「ポモドーロ時計」を1つの透過HTMLウィジェットで管理する手順を解説します。" />
+  <link rel="canonical" href="https://studyhelperproject.github.io/trend-minigames/obs-guides/obs-participation-queue/" />
+  <meta property="og:title" content="【OBS参加型配信】視聴者の順番待ちリスト＆デスカウンターを無料透過表示する方法" />
+  <meta property="og:description" content="OBSのゲーム実況・参加型配信で必須の「順番待ちキュー」「デスカウンター」「対戦勝敗・連勝数」「ポモドーロ時計」を1つの透過HTMLウィジェットで管理する手順を解説します。" />
+  <meta property="og:type" content="article" />
+  <meta property="og:url" content="https://studyhelperproject.github.io/trend-minigames/obs-guides/obs-participation-queue/" />
+  <meta property="og:image" content="https://studyhelperproject.github.io/trend-minigames/ogp/portal.png" />
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "デスカウンターと順番待ちを同時に2つ表示できますか？", "acceptedAnswer": {"@type": "Answer", "text": "はい。HTMLファイルを別名コピーしてOBSのブラウザソースを2つ追加すれば、画面の左右に別々のモードを同時表示できます。"}}, {"@type": "Question", "name": "無料版とPRO版の違いは何ですか？", "acceptedAnswer": {"@type": "Answer", "text": "無料版（¥0）ではデスカウンター＆時計・2テーマが試せます。PRO完全版（¥980）では全4モード（対戦勝敗・参加型キュー・ポモドーロ含む）と全8統一テーマが解放されます。"}}]}</script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Hiragino Kaku Gothic ProN', 'Meiryo', sans-serif;
+      background: #070b14; color: #f1f5f9; line-height: 1.78;
+    }
+    a { color: #38bdf8; }
+    .wrap { max-width: 860px; margin: 0 auto; padding: 24px 16px 72px; }
+    .crumb { font-size: 0.8rem; color: #94a3b8; margin-bottom: 16px; }
+    .crumb a { text-decoration: none; font-weight: 700; }
+    .hero {
+      background: linear-gradient(145deg, #0f172a, #27103d);
+      border: 2px solid #00f0ff; border-radius: 20px; padding: 26px 22px; margin-bottom: 24px;
+    }
+    .tag {
+      display: inline-block; background: #ec4899; color: #fff; font-size: 0.74rem;
+      font-weight: 900; padding: 3px 12px; border-radius: 999px; margin-bottom: 10px;
+    }
+    h1 { font-size: clamp(1.35rem, 3.4vw, 2rem); line-height: 1.35; margin-bottom: 10px; color: #fff; }
+    .lead { font-size: 0.94rem; color: #cbd5e1; margin-bottom: 16px; }
+    .cta-row { display: flex; flex-wrap: wrap; gap: 10px; }
+    .btn {
+      display: inline-block; text-decoration: none; font-weight: 900; font-size: 0.9rem;
+      padding: 11px 18px; border-radius: 12px;
+    }
+    .btn.primary { background: linear-gradient(90deg, #facc15, #f97316); color: #090d16; }
+    .btn.demo { background: linear-gradient(90deg, #0284c7, #38bdf8); color: #fff; }
+    .preview-box {
+      display: flex; justify-content: center; margin: 20px 0 26px;
+    }
+    .preview-box img {
+      width: min(440px, 100%); border-radius: 18px; border: 2px solid #38bdf8;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+    }
+    article h2 {
+      font-size: 1.24rem; color: #fde047; margin: 28px 0 12px;
+      border-left: 5px solid #ec4899; padding-left: 12px;
+    }
+    article p { margin-bottom: 14px; color: #e2e8f0; font-size: 0.96rem; }
+    article ol, article ul { padding-left: 22px; margin-bottom: 16px; }
+    article li { margin-bottom: 8px; color: #e2e8f0; font-size: 0.95rem; }
+    code {
+      background: #0f172a; border: 1px solid #334155; color: #4ade80;
+      padding: 2px 7px; border-radius: 6px; font-weight: 700; font-size: 0.9em;
+    }
+    .callout {
+      background: rgba(15, 23, 42, 0.92); border: 1.5px solid #fde047;
+      border-radius: 14px; padding: 16px 18px; margin: 20px 0;
+    }
+    .faq-item {
+      background: rgba(15, 23, 42, 0.9); border: 1px solid #334155;
+      border-radius: 12px; padding: 14px 16px; margin-bottom: 10px;
+    }
+    .faq-q { font-weight: 900; color: #38bdf8; margin-bottom: 6px; }
+    .card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-top: 18px; }
+    .g-card {
+      background: #0f172a; border: 1.5px solid #334155; border-radius: 16px; padding: 18px;
+      display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .g-card h3 { font-size: 1.05rem; color: #fff; margin-bottom: 8px; }
+    .g-card p { font-size: 0.86rem; color: #cbd5e1; margin-bottom: 14px; }
+    footer {
+      margin-top: 42px; padding-top: 20px; border-top: 1px solid #1e293b;
+      text-align: center; font-size: 0.8rem; color: #94a3b8;
+    }
+    </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="crumb"><a href="../../index.html">トップ</a> &gt; <a href="../index.html">OBS導入ガイド</a> &gt; 解説記事</div>
+    <div class="hero">
+      <span class="tag">📊 OBS 参加型・ゲーム実況ボード導入ガイド</span>
+      <h1>【OBS参加型配信】視聴者の順番待ちリスト＆デスカウンターを無料透過表示する方法</h1>
+      <p class="lead">スプラ・Apex・モンハン・スト6などの参加型配信で「次誰の番だっけ？」を防ぐ順番待ちボードや、高難度ゲームのデスカウンター、ランクマの勝敗・連勝表をOBS画面にスッキリ透過表示する手順を紹介します。</p>
+      <div class="cta-row">
+        <a href="../../booth-demo/counter/index.html" class="btn demo">▶ ブラウザで無料ライブデモを体験</a>
+        <a href="https://studyhelper.booth.pm/items/9336317" target="_blank" rel="noopener noreferrer" onclick="if(window.boothTrack)window.boothTrack('booth-click','guide-counter-top')" class="btn primary">🛒 BOOTHで無料版／PRO版を入手 &raquo;</a>
+      </div>
+    </div>
+
+    <div class="preview-box">
+      <img src="../../booth-demo/assets/02_streamcounter_demo.gif" alt="【OBS参加型配信】視聴者の順番待ちリスト＆デスカウンターを無料透過表示する方法 動作プレビューGIF" />
+    </div>
+
+    <article>
+      
+            <h2>1. テキストソース手打ち管理の限界を1ファイルで解決</h2>
+            <p>OBSのテキストソースを毎回手動で書き換える運用は、試合間のテンポが落ちるうえ、参加回数の不公平や打ち間違いの原因になります。<strong>StreamCounter &amp; Board</strong> を使えば、1つのブラウザソースで「デスカウンター」「対戦勝敗＆連勝」「参加型順番待ちキュー」「ポモドーロ時計」の4大ボードを切り替えられます。</p>
+            <h2>2. 参加型順番待ちキューの使い方</h2>
+            <ol>
+              <li>OBSブラウザソースにローカルHTMLを読み込み、右クリック→「対話」を開きます。</li>
+              <li>設定パネルからモードを<strong>「参加型順番待ちキュー」</strong>に切り替え、同時プレイ定員（例：2名・3名）を設定します。</li>
+              <li>参加希望リスナー名を入力して追加。試合が終わったら<strong>「次の人に交代」ボタンを1回押すだけ</strong>で、プレイ中と待機列が自動ローテーションし、参加回数も公平カウントされます。</li>
+            </ol>
+            <h2>3. OBSを再起動しても数値が消えない自動保存対応</h2>
+            <p>耐久配信のデスカウンターやランクマ戦績はブラウザソース内に自動保存されるため、OBSを再起動しても前回のカウントから即再開できます。矢印キー（<code>↑</code>/<code>↓</code>）での爆速カウントにも対応しています。</p>
+            
+
+      <div class="callout">
+        <strong>🎁 まずは無料お試し版（¥0）＆ライブデモからどうぞ！</strong><br />
+        ブラウザ上で全機能を事前テストしてから、BOOTHにて無料版（¥0）またはPRO完全版をダウンロードできます。<br />
+        <div class="cta-row" style="margin-top:12px;">
+          <a href="../../booth-demo/counter/index.html" class="btn demo">▶ ライブデモを開く</a>
+          <a href="https://studyhelper.booth.pm/items/9336317" target="_blank" rel="noopener noreferrer" onclick="if(window.boothTrack)window.boothTrack('booth-click','guide-counter-mid')" class="btn primary">🛒 BOOTH商品ページへ &raquo;</a>
+        </div>
+      </div>
+
+      <h2>よくある質問（FAQ）</h2>
+      <div class="faq-item"><div class="faq-q">Q. デスカウンターと順番待ちを同時に2つ表示できますか？</div><div>A. はい。HTMLファイルを別名コピーしてOBSのブラウザソースを2つ追加すれば、画面の左右に別々のモードを同時表示できます。</div></div><div class="faq-item"><div class="faq-q">Q. 無料版とPRO版の違いは何ですか？</div><div>A. 無料版（¥0）ではデスカウンター＆時計・2テーマが試せます。PRO完全版（¥980）では全4モード（対戦勝敗・参加型キュー・ポモドーロ含む）と全8統一テーマが解放されます。</div></div>
+    </article>
+
+    <footer>
+      <p style="margin-bottom:8px;"><a href="../index.html">← OBS導入ガイド一覧へ戻る</a> ｜ <a href="../../booth-demo/index.html">OBSライブデモ一覧</a></p>
+      <p>StreamTools Studio｜OBS配信ツール工房（<a href="https://studyhelper.booth.pm/" target="_blank" rel="noopener noreferrer">studyhelper.booth.pm</a>）</p>
+    </footer>
+  </div>
+  
+<script>
+(function() {
+  if (window.location.hostname !== 'studyhelperproject.github.io') return;
+  window.boothTrack = function(evType, label) {
+    try {
+      const uid = 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+        const r = Math.random() * 16 | 0;
+        return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
+      });
+      const payload = {
+        memory: {}, timings: {}, firstPaint: 0, firstContentfulPaint: 0,
+        startTime: Math.ceil(performance.timeOrigin + performance.now()),
+        pageloadId: uid, eventType: 1, nt: 'routing-apis', ntapi: 1,
+        location: 'https://studyhelperproject.github.io/trend-minigames/ev/' + evType + '/' + (label || 'guide-counter'),
+        referrer: window.location.origin + window.location.pathname,
+        versions: { fl: '', js: '2026.10.1', timings: 1 },
+        siteToken: '0ec3287332604ee58676804a94371bdb'
+      };
+      if (navigator.sendBeacon) {
+        payload.st = 1;
+        navigator.sendBeacon('https://cloudflareinsights.com/cdn-cgi/rum', new Blob([JSON.stringify(payload)], { type: 'application/json' }));
+      } else {
+        payload.st = 2;
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', 'https://cloudflareinsights.com/cdn-cgi/rum', true);
+        xhr.setRequestHeader('content-type', 'application/json');
+        xhr.send(JSON.stringify(payload));
+      }
+    } catch (e) {}
+  };
+})();
+</script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "0ec3287332604ee58676804a94371bdb"}'></script><!-- End Cloudflare Web Analytics -->
+
+</body>
+</html>

@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>【わんコメ×OBS】視聴者コメント連動アンケート＆応援ゲージを配信画面に出す方法 | StreamTools Studio</title>
+  <meta name="description" content="コメントビューア「わんコメ（OneComme）」の公式OneSDKと連携し、YouTube・Twitchの視聴者コメントで動くリアルタイム投票・応援ハイプゲージ・2陣営綱引きバトルをOBSに表示する完全ガイド。" />
+  <link rel="canonical" href="https://studyhelperproject.github.io/trend-minigames/obs-guides/onecomme-obs-poll/" />
+  <meta property="og:title" content="【わんコメ×OBS】視聴者コメント連動アンケート＆応援ゲージを配信画面に出す方法" />
+  <meta property="og:description" content="コメントビューア「わんコメ（OneComme）」の公式OneSDKと連携し、YouTube・Twitchの視聴者コメントで動くリアルタイム投票・応援ハイプゲージ・2陣営綱引きバトルをOBSに表示する完全ガイド。" />
+  <meta property="og:type" content="article" />
+  <meta property="og:url" content="https://studyhelperproject.github.io/trend-minigames/obs-guides/onecomme-obs-poll/" />
+  <meta property="og:image" content="https://studyhelperproject.github.io/trend-minigames/ogp/portal.png" />
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "わんコメをまだ入れていなくても動作確認できますか？", "acceptedAnswer": {"@type": "Answer", "text": "はい。画面右上の「模擬コメント体験」ボタンを押すだけで架空の視聴者コメントが流れ、投票やFEVER演出をブラウザ上でもOBS上でも即テストできます。"}}, {"@type": "Question", "name": "YouTubeとTwitchの同時配信コメントを合算集計できますか？", "acceptedAnswer": {"@type": "Answer", "text": "はい。わんコメ側で複数プラットフォームの配信枠を同時に接続していれば、すべてのプラットフォームのコメントを1つのアンケート・ゲージに合算集計します。"}}]}</script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Hiragino Kaku Gothic ProN', 'Meiryo', sans-serif;
+      background: #070b14; color: #f1f5f9; line-height: 1.78;
+    }
+    a { color: #38bdf8; }
+    .wrap { max-width: 860px; margin: 0 auto; padding: 24px 16px 72px; }
+    .crumb { font-size: 0.8rem; color: #94a3b8; margin-bottom: 16px; }
+    .crumb a { text-decoration: none; font-weight: 700; }
+    .hero {
+      background: linear-gradient(145deg, #0f172a, #27103d);
+      border: 2px solid #00f0ff; border-radius: 20px; padding: 26px 22px; margin-bottom: 24px;
+    }
+    .tag {
+      display: inline-block; background: #ec4899; color: #fff; font-size: 0.74rem;
+      font-weight: 900; padding: 3px 12px; border-radius: 999px; margin-bottom: 10px;
+    }
+    h1 { font-size: clamp(1.35rem, 3.4vw, 2rem); line-height: 1.35; margin-bottom: 10px; color: #fff; }
+    .lead { font-size: 0.94rem; color: #cbd5e1; margin-bottom: 16px; }
+    .cta-row { display: flex; flex-wrap: wrap; gap: 10px; }
+    .btn {
+      display: inline-block; text-decoration: none; font-weight: 900; font-size: 0.9rem;
+      padding: 11px 18px; border-radius: 12px;
+    }
+    .btn.primary { background: linear-gradient(90deg, #facc15, #f97316); color: #090d16; }
+    .btn.demo { background: linear-gradient(90deg, #0284c7, #38bdf8); color: #fff; }
+    .preview-box {
+      display: flex; justify-content: center; margin: 20px 0 26px;
+    }
+    .preview-box img {
+      width: min(440px, 100%); border-radius: 18px; border: 2px solid #38bdf8;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+    }
+    article h2 {
+      font-size: 1.24rem; color: #fde047; margin: 28px 0 12px;
+      border-left: 5px solid #ec4899; padding-left: 12px;
+    }
+    article p { margin-bottom: 14px; color: #e2e8f0; font-size: 0.96rem; }
+    article ol, article ul { padding-left: 22px; margin-bottom: 16px; }
+    article li { margin-bottom: 8px; color: #e2e8f0; font-size: 0.95rem; }
+    code {
+      background: #0f172a; border: 1px solid #334155; color: #4ade80;
+      padding: 2px 7px; border-radius: 6px; font-weight: 700; font-size: 0.9em;
+    }
+    .callout {
+      background: rgba(15, 23, 42, 0.92); border: 1.5px solid #fde047;
+      border-radius: 14px; padding: 16px 18px; margin: 20px 0;
+    }
+    .faq-item {
+      background: rgba(15, 23, 42, 0.9); border: 1px solid #334155;
+      border-radius: 12px; padding: 14px 16px; margin-bottom: 10px;
+    }
+    .faq-q { font-weight: 900; color: #38bdf8; margin-bottom: 6px; }
+    .card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-top: 18px; }
+    .g-card {
+      background: #0f172a; border: 1.5px solid #334155; border-radius: 16px; padding: 18px;
+      display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .g-card h3 { font-size: 1.05rem; color: #fff; margin-bottom: 8px; }
+    .g-card p { font-size: 0.86rem; color: #cbd5e1; margin-bottom: 14px; }
+    footer {
+      margin-top: 42px; padding-top: 20px; border-top: 1px solid #1e293b;
+      text-align: center; font-size: 0.8rem; color: #94a3b8;
+    }
+    </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="crumb"><a href="../../index.html">トップ</a> &gt; <a href="../index.html">OBS導入ガイド</a> &gt; 解説記事</div>
+    <div class="hero">
+      <span class="tag">🔥 わんコメ(OneComme) 連携ガイド</span>
+      <h1>【わんコメ×OBS】視聴者コメント連動アンケート＆応援ゲージを配信画面に出す方法</h1>
+      <p class="lead">YouTubeの標準アンケートでは画面にオシャレに載せられない、Twitchと同時配信のコメントをまとめて集計したい——そんな配信者向けに、わんコメ（OneComme）最新OneSDK連携で視聴者コメントにリアルタイム反応するOBS透過ウィジェットの導入手順を解説します。</p>
+      <div class="cta-row">
+        <a href="../../booth-demo/vote/index.html" class="btn demo">▶ ブラウザで無料ライブデモを体験</a>
+        <a href="https://studyhelper.booth.pm/" target="_blank" rel="noopener noreferrer" onclick="if(window.boothTrack)window.boothTrack('booth-click','guide-vote-top')" class="btn primary">🛒 BOOTHで無料版／PRO版を入手 &raquo;</a>
+      </div>
+    </div>
+
+    <div class="preview-box">
+      <img src="../../booth-demo/assets/04_streamvote_demo.gif" alt="【わんコメ×OBS】視聴者コメント連動アンケート＆応援ゲージを配信画面に出す方法 動作プレビューGIF" />
+    </div>
+
+    <article>
+      
+            <h2>1. 最新わんコメ（v8以降）でも動く「OneSDK」自動接続</h2>
+            <p>わんコメの最新バージョンでは従来の直接WebSocket接続が制限され、公式SDK（<code>OneSDK</code>）経由での権限指定（<code>permissions: ['comments']</code>）が推奨されています。<strong>StreamVote &amp; HypeGauge</strong> はわんコメ内蔵のOneSDK（ポート <code>11180</code>）へ自動接続し、旧WebSocketへの自動フォールバックも備えています。</p>
+            <h2>2. 3ステップでコメント参加型配信をスタート</h2>
+            <ol>
+              <li>コメントビューア<strong>「わんコメ（OneComme）」</strong>を起動し、YouTubeやTwitchの配信枠を接続します。</li>
+              <li>OBS StudioのブラウザソースにローカルHTML（<code>StreamVoteHype_FREE.html</code> / <code>PRO.html</code>）を追加します。</li>
+              <li>OBSの「対話」ウィンドウから右上の<strong>「わんコメ未接続」ボタンを1クリック</strong>するだけで連携完了！視聴者がチャットに「1」「2」や「がんばれ」「草」と打つと、リアルタイムに棒グラフやハイプゲージが動き出します。</li>
+            </ol>
+            <h2>3. 配信が盛り上がる3つのコメント連動企画</h2>
+            <ul>
+              <li><strong>リアルタイム視聴者投票（最大4択）</strong>：一人1票の重複連投防止・カウントダウン自動締切・1位紙吹雪表彰付き。</li>
+              <li><strong>応援ハイプゲージ</strong>：「がんばれ」「888」「GG」等の応援コメントやスパチャ／ギフト（倍率加算OK）でゲージが貯まり、100%でFEVER演出が発動！</li>
+              <li><strong>2陣営コメントVS綱引き</strong>：「きのこ派 vs たけのこ派」など2陣営のコメント勢力をリアルタイム可視化。</li>
+            </ul>
+            
+
+      <div class="callout">
+        <strong>🎁 まずは無料お試し版（¥0）＆ライブデモからどうぞ！</strong><br />
+        ブラウザ上で全機能を事前テストしてから、BOOTHにて無料版（¥0）またはPRO完全版をダウンロードできます。<br />
+        <div class="cta-row" style="margin-top:12px;">
+          <a href="../../booth-demo/vote/index.html" class="btn demo">▶ ライブデモを開く</a>
+          <a href="https://studyhelper.booth.pm/" target="_blank" rel="noopener noreferrer" onclick="if(window.boothTrack)window.boothTrack('booth-click','guide-vote-mid')" class="btn primary">🛒 BOOTH商品ページへ &raquo;</a>
+        </div>
+      </div>
+
+      <h2>よくある質問（FAQ）</h2>
+      <div class="faq-item"><div class="faq-q">Q. わんコメをまだ入れていなくても動作確認できますか？</div><div>A. はい。画面右上の「模擬コメント体験」ボタンを押すだけで架空の視聴者コメントが流れ、投票やFEVER演出をブラウザ上でもOBS上でも即テストできます。</div></div><div class="faq-item"><div class="faq-q">Q. YouTubeとTwitchの同時配信コメントを合算集計できますか？</div><div>A. はい。わんコメ側で複数プラットフォームの配信枠を同時に接続していれば、すべてのプラットフォームのコメントを1つのアンケート・ゲージに合算集計します。</div></div>
+    </article>
+
+    <footer>
+      <p style="margin-bottom:8px;"><a href="../index.html">← OBS導入ガイド一覧へ戻る</a> ｜ <a href="../../booth-demo/index.html">OBSライブデモ一覧</a></p>
+      <p>StreamTools Studio｜OBS配信ツール工房（<a href="https://studyhelper.booth.pm/" target="_blank" rel="noopener noreferrer">studyhelper.booth.pm</a>）</p>
+    </footer>
+  </div>
+  
+<script>
+(function() {
+  if (window.location.hostname !== 'studyhelperproject.github.io') return;
+  window.boothTrack = function(evType, label) {
+    try {
+      const uid = 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+        const r = Math.random() * 16 | 0;
+        return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
+      });
+      const payload = {
+        memory: {}, timings: {}, firstPaint: 0, firstContentfulPaint: 0,
+        startTime: Math.ceil(performance.timeOrigin + performance.now()),
+        pageloadId: uid, eventType: 1, nt: 'routing-apis', ntapi: 1,
+        location: 'https://studyhelperproject.github.io/trend-minigames/ev/' + evType + '/' + (label || 'guide-vote'),
+        referrer: window.location.origin + window.location.pathname,
+        versions: { fl: '', js: '2026.10.1', timings: 1 },
+        siteToken: '0ec3287332604ee58676804a94371bdb'
+      };
+      if (navigator.sendBeacon) {
+        payload.st = 1;
+        navigator.sendBeacon('https://cloudflareinsights.com/cdn-cgi/rum', new Blob([JSON.stringify(payload)], { type: 'application/json' }));
+      } else {
+        payload.st = 2;
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', 'https://cloudflareinsights.com/cdn-cgi/rum', true);
+        xhr.setRequestHeader('content-type', 'application/json');
+        xhr.send(JSON.stringify(payload));
+      }
+    } catch (e) {}
+  };
+})();
+</script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "0ec3287332604ee58676804a94371bdb"}'></script><!-- End Cloudflare Web Analytics -->
+
+</body>
+</html>

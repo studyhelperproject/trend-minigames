@@ -31,3 +31,8 @@ https://studyhelperproject.github.io/trend-minigames/booth-demo/
 https://studyhelperproject.github.io/trend-minigames/booth-demo/wheel/
 https://studyhelperproject.github.io/trend-minigames/booth-demo/counter/
 https://studyhelperproject.github.io/trend-minigames/booth-demo/ticker/
+https://studyhelperproject.github.io/trend-minigames/booth-demo/vote/
+https://studyhelperproject.github.io/trend-minigames/obs-guides/
+https://studyhelperproject.github.io/trend-minigames/obs-guides/obs-roulette-free/
+https://studyhelperproject.github.io/trend-minigames/obs-guides/obs-participation-queue/
+https://studyhelperproject.github.io/trend-minigames/obs-guides/onecomme-obs-poll/

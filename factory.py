@@ -1577,12 +1577,17 @@ def build_all() -> dict:
     (internal_dir / "marketing.html").write_text(marketing_html, encoding="utf-8")
 
     # Generate sitemap.xml
-    # Generate sitemap.xml (include BOOTH live demo pages)
+    # Generate sitemap.xml (include BOOTH live demo pages & OBS SEO guides)
     booth_demo_urls = [
         (f"{SITE_BASE_URL}/booth-demo/", "1.0"),
         (f"{SITE_BASE_URL}/booth-demo/wheel/", "1.0"),
         (f"{SITE_BASE_URL}/booth-demo/counter/", "1.0"),
         (f"{SITE_BASE_URL}/booth-demo/ticker/", "0.9"),
+        (f"{SITE_BASE_URL}/booth-demo/vote/", "1.0"),
+        (f"{SITE_BASE_URL}/obs-guides/", "1.0"),
+        (f"{SITE_BASE_URL}/obs-guides/obs-roulette-free/", "1.0"),
+        (f"{SITE_BASE_URL}/obs-guides/obs-participation-queue/", "1.0"),
+        (f"{SITE_BASE_URL}/obs-guides/onecomme-obs-poll/", "1.0"),
     ]
     sitemap_urls.extend(booth_demo_urls)
 

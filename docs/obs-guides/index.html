@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OBS配信ツール導入ガイド一覧（ルーレット・参加型・わんコメ連携）| StreamTools Studio</title>
+  <meta name="description" content="OBS Studioにインストール不要・背景透過でルーレット、参加型順番待ちキュー、デスカウンター、わんコメ連携アンケートを導入する手順をわかりやすく解説。" />
+  <link rel="canonical" href="https://studyhelperproject.github.io/trend-minigames/obs-guides/" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Hiragino Kaku Gothic ProN', 'Meiryo', sans-serif;
+      background: #070b14; color: #f1f5f9; line-height: 1.78;
+    }
+    a { color: #38bdf8; }
+    .wrap { max-width: 860px; margin: 0 auto; padding: 24px 16px 72px; }
+    .crumb { font-size: 0.8rem; color: #94a3b8; margin-bottom: 16px; }
+    .crumb a { text-decoration: none; font-weight: 700; }
+    .hero {
+      background: linear-gradient(145deg, #0f172a, #27103d);
+      border: 2px solid #00f0ff; border-radius: 20px; padding: 26px 22px; margin-bottom: 24px;
+    }
+    .tag {
+      display: inline-block; background: #ec4899; color: #fff; font-size: 0.74rem;
+      font-weight: 900; padding: 3px 12px; border-radius: 999px; margin-bottom: 10px;
+    }
+    h1 { font-size: clamp(1.35rem, 3.4vw, 2rem); line-height: 1.35; margin-bottom: 10px; color: #fff; }
+    .lead { font-size: 0.94rem; color: #cbd5e1; margin-bottom: 16px; }
+    .cta-row { display: flex; flex-wrap: wrap; gap: 10px; }
+    .btn {
+      display: inline-block; text-decoration: none; font-weight: 900; font-size: 0.9rem;
+      padding: 11px 18px; border-radius: 12px;
+    }
+    .btn.primary { background: linear-gradient(90deg, #facc15, #f97316); color: #090d16; }
+    .btn.demo { background: linear-gradient(90deg, #0284c7, #38bdf8); color: #fff; }
+    .preview-box {
+      display: flex; justify-content: center; margin: 20px 0 26px;
+    }
+    .preview-box img {
+      width: min(440px, 100%); border-radius: 18px; border: 2px solid #38bdf8;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+    }
+    article h2 {
+      font-size: 1.24rem; color: #fde047; margin: 28px 0 12px;
+      border-left: 5px solid #ec4899; padding-left: 12px;
+    }
+    article p { margin-bottom: 14px; color: #e2e8f0; font-size: 0.96rem; }
+    article ol, article ul { padding-left: 22px; margin-bottom: 16px; }
+    article li { margin-bottom: 8px; color: #e2e8f0; font-size: 0.95rem; }
+    code {
+      background: #0f172a; border: 1px solid #334155; color: #4ade80;
+      padding: 2px 7px; border-radius: 6px; font-weight: 700; font-size: 0.9em;
+    }
+    .callout {
+      background: rgba(15, 23, 42, 0.92); border: 1.5px solid #fde047;
+      border-radius: 14px; padding: 16px 18px; margin: 20px 0;
+    }
+    .faq-item {
+      background: rgba(15, 23, 42, 0.9); border: 1px solid #334155;
+      border-radius: 12px; padding: 14px 16px; margin-bottom: 10px;
+    }
+    .faq-q { font-weight: 900; color: #38bdf8; margin-bottom: 6px; }
+    .card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-top: 18px; }
+    .g-card {
+      background: #0f172a; border: 1.5px solid #334155; border-radius: 16px; padding: 18px;
+      display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .g-card h3 { font-size: 1.05rem; color: #fff; margin-bottom: 8px; }
+    .g-card p { font-size: 0.86rem; color: #cbd5e1; margin-bottom: 14px; }
+    footer {
+      margin-top: 42px; padding-top: 20px; border-top: 1px solid #1e293b;
+      text-align: center; font-size: 0.8rem; color: #94a3b8;
+    }
+    </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="crumb"><a href="../index.html">トップ</a> &gt; <a href="../booth-demo/index.html">OBS配信ツールデモ</a> &gt; OBS導入ガイド</div>
+    <div class="hero">
+      <span class="tag">📘 OBS Studio / VTuber・ゲーム実況者向け</span>
+      <h1>OBS配信演出ウィジェット 導入＆活用ガイド一覧</h1>
+      <p class="lead">クロマキー不要・インストール不要でOBSのブラウザソースに30秒で組み込める透過HTML5ツールの導入手順と、視聴者参加型企画のコツをまとめました。</p>
+      <div class="cta-row">
+        <a href="../booth-demo/index.html" class="btn demo">▶ 全4ツールのライブデモを体験</a>
+        <a href="https://studyhelper.booth.pm/" target="_blank" rel="noopener noreferrer" onclick="if(window.boothTrack)window.boothTrack('booth-click','guides-hub-shop')" class="btn primary">🛒 BOOTH公式ショップを見る &raquo;</a>
+      </div>
+    </div>
+    <div class="card-grid">
+      <div class="g-card">
+        <div>
+          <span class="tag">🎡 OBS 企画・抽選ツール導入ガイド</span>
+          <h3>【無料・インストール不要】OBSに背景透過ルーレットを入れる方法｜ブラウザソース設定手順</h3>
+          <p>OBS Studioにインストール不要・背景透過で抽選ルーレットやスロット・ガチャを表示する方法を解説。無料版HTMLのダウンロードから対話操作・Spaceキー抽選まで30秒で導入できます。</p>
+        </div>
+        <a href="obs-roulette-free/index.html" class="btn demo" style="text-align:center;">📘 導入ガイドを読む &raquo;</a>
+      </div>
+      <div class="g-card">
+        <div>
+          <span class="tag">📊 OBS 参加型・ゲーム実況ボード導入ガイド</span>
+          <h3>【OBS参加型配信】視聴者の順番待ちリスト＆デスカウンターを無料透過表示する方法</h3>
+          <p>OBSのゲーム実況・参加型配信で必須の「順番待ちキュー」「デスカウンター」「対戦勝敗・連勝数」「ポモドーロ時計」を1つの透過HTMLウィジェットで管理する手順を解説します。</p>
+        </div>
+        <a href="obs-participation-queue/index.html" class="btn demo" style="text-align:center;">📘 導入ガイドを読む &raquo;</a>
+      </div>
+      <div class="g-card">
+        <div>
+          <span class="tag">🔥 わんコメ(OneComme) 連携ガイド</span>
+          <h3>【わんコメ×OBS】視聴者コメント連動アンケート＆応援ゲージを配信画面に出す方法</h3>
+          <p>コメントビューア「わんコメ（OneComme）」の公式OneSDKと連携し、YouTube・Twitchの視聴者コメントで動くリアルタイム投票・応援ハイプゲージ・2陣営綱引きバトルをOBSに表示する完全ガイド。</p>
+        </div>
+        <a href="onecomme-obs-poll/index.html" class="btn demo" style="text-align:center;">📘 導入ガイドを読む &raquo;</a>
+      </div>
+    </div>
+    <footer>
+      <p>StreamTools Studio｜OBS配信ツール工房（<a href="https://studyhelper.booth.pm/" target="_blank" rel="noopener noreferrer">studyhelper.booth.pm</a>）</p>
+    </footer>
+  </div>
+  
+<script>
+(function() {
+  if (window.location.hostname !== 'studyhelperproject.github.io') return;
+  window.boothTrack = function(evType, label) {
+    try {
+      const uid = 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+        const r = Math.random() * 16 | 0;
+        return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
+      });
+      const payload = {
+        memory: {}, timings: {}, firstPaint: 0, firstContentfulPaint: 0,
+        startTime: Math.ceil(performance.timeOrigin + performance.now()),
+        pageloadId: uid, eventType: 1, nt: 'routing-apis', ntapi: 1,
+        location: 'https://studyhelperproject.github.io/trend-minigames/ev/' + evType + '/' + (label || 'obs-guides-hub'),
+        referrer: window.location.origin + window.location.pathname,
+        versions: { fl: '', js: '2026.10.1', timings: 1 },
+        siteToken: '0ec3287332604ee58676804a94371bdb'
+      };
+      if (navigator.sendBeacon) {
+        payload.st = 1;
+        navigator.sendBeacon('https://cloudflareinsights.com/cdn-cgi/rum', new Blob([JSON.stringify(payload)], { type: 'application/json' }));
+      } else {
+        payload.st = 2;
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', 'https://cloudflareinsights.com/cdn-cgi/rum', true);
+        xhr.setRequestHeader('content-type', 'application/json');
+        xhr.send(JSON.stringify(payload));
+      }
+    } catch (e) {}
+  };
+})();
+</script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "0ec3287332604ee58676804a94371bdb"}'></script><!-- End Cloudflare Web Analytics -->
+
+</body>
+</html>

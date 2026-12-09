@@ -20,9 +20,12 @@ from booth_studio.counter_builder import build_stream_counter_html
 from booth_studio.gif_builder import (
     make_counter_demo_gif,
     make_pack_demo_gif,
+    make_vote_demo_gif,
     make_wheel_demo_gif,
 )
+from booth_studio.obs_guides_builder import build_obs_guides
 from booth_studio.ticker_builder import build_stream_ticker_html
+from booth_studio.vote_builder import build_stream_vote_html
 from booth_studio.wheel_builder import build_stream_wheel_html
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -40,6 +43,7 @@ BOOTH_ITEM_URLS = {
     "wheel": "https://studyhelper.booth.pm/items/9336255",
     "counter": "https://studyhelper.booth.pm/items/9336317",
     "pack": "https://studyhelper.booth.pm/items/9336376",
+    "vote": "https://studyhelper.booth.pm/",  # 商品④出品後に個別URLへ差し替え可能
 }
 
 
@@ -255,11 +259,62 @@ def make_themes_gallery_image(out_path: Path) -> None:
     img.save(out_path, format="PNG", optimize=True)
 
 
+def make_vote_thumbnail(out_path: Path) -> None:
+    """商品④ StreamVote & HypeGauge 1200x1200 BOOTHサムネイル"""
+    img = _grad_bg((1200, 1200), (14, 16, 44), (58, 16, 62))
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle([34, 34, 1166, 1166], radius=36, fill=(10, 15, 30), outline=(236, 72, 153), width=8)
+
+    d.rounded_rectangle([72, 72, 650, 146], radius=32, fill=(236, 72, 153))
+    d.text((102, 88), "わんコメ(OneSDK)連携・単体もOK", font=_font(31), fill=(255, 255, 255))
+    d.rounded_rectangle([760, 72, 1128, 146], radius=32, fill=(250, 204, 21))
+    d.text((792, 88), "無料お試し版あり！", font=_font(32), fill=(15, 23, 42))
+
+    d.text((76, 178), "StreamVote & HypeGauge", font=_font(62), fill=(255, 255, 255))
+    d.text((76, 260), "視聴者コメント連動アンケート・応援ゲージ・2陣営VS綱引き", font=_font(34), fill=(0, 240, 255))
+
+    # Visual mock of live poll + hype gauge + VS bar
+    # Card 1: Poll
+    d.rounded_rectangle([76, 344, 1124, 574], radius=24, fill=(18, 26, 48), outline=(0, 240, 255), width=5)
+    d.text((108, 366), "01. 視聴者リアルタイム投票（一人1票制限＆自動締切タイマー）", font=_font(31), fill=(253, 224, 71))
+    d.rounded_rectangle([108, 422, 1088, 476], radius=14, fill=(30, 41, 59))
+    d.rounded_rectangle([108, 422, 740, 476], radius=14, fill=(236, 72, 153))
+    d.text((130, 434), "[1] ホラーゲーム実況", font=_font(28), fill=(255, 255, 255))
+    d.text((920, 434), "64% (32票)", font=_font(28), fill=(255, 255, 255))
+    d.rounded_rectangle([108, 492, 1088, 546], radius=14, fill=(30, 41, 59))
+    d.rounded_rectangle([108, 492, 490, 546], radius=14, fill=(14, 165, 233))
+    d.text((130, 504), "[2] 視聴者参加型カスタム", font=_font(28), fill=(255, 255, 255))
+    d.text((920, 504), "36% (18票)", font=_font(28), fill=(255, 255, 255))
+
+    # Card 2 & 3 side-by-side
+    d.rounded_rectangle([76, 606, 584, 922], radius=24, fill=(18, 26, 48), outline=(250, 204, 21), width=5)
+    d.text((104, 632), "02. 応援ハイプゲージ", font=_font(32), fill=(253, 224, 71))
+    d.text((104, 690), "100% FEVER!!", font=_font(44), fill=(255, 255, 255))
+    d.rounded_rectangle([104, 764, 554, 808], radius=18, fill=(250, 204, 21))
+    d.text((104, 830), "「草」「888」やスパチャで上昇！", font=_font(25), fill=(226, 232, 240))
+    d.text((104, 868), "満タンで紙吹雪＆ファンファーレ", font=_font(25), fill=(74, 222, 128))
+
+    d.rounded_rectangle([616, 606, 1124, 922], radius=24, fill=(18, 26, 48), outline=(56, 189, 248), width=5)
+    d.text((644, 632), "03. 2陣営コメントVS", font=_font(32), fill=(56, 189, 248))
+    d.text((644, 694), "58%  VS  42%", font=_font(44), fill=(255, 255, 255))
+    d.rounded_rectangle([644, 764, 1094, 808], radius=18, fill=(14, 165, 233))
+    d.rounded_rectangle([644, 764, 905, 808], radius=18, fill=(236, 72, 153))
+    d.text((644, 830), "きのこvsたけのこ等の綱引き企画", font=_font(25), fill=(226, 232, 240))
+    d.text((644, 868), "全8統一テーマ・商用配信OK", font=_font(25), fill=(253, 224, 71))
+
+    d.rounded_rectangle([72, 955, 1128, 1120], radius=24, fill=(22, 32, 58), outline=(250, 204, 21), width=4)
+    d.text((108, 982), "FREE版 0円 ／ PRO完全版 1,280円（全3モード）", font=_font(41), fill=(253, 224, 71))
+    d.text((108, 1048), "YouTube / Twitch / ツイキャス対応（わんコメ経由）＋単体テスト機能付", font=_font(26), fill=(203, 213, 225))
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    img.save(out_path, format="PNG", optimize=True)
+
+
 def build_demo_portal_html(booth_urls: dict) -> str:
     shop_url = booth_urls.get("shop", DEFAULT_BOOTH_URL)
     wheel_url = booth_urls.get("wheel", shop_url)
     counter_url = booth_urls.get("counter", shop_url)
     pack_url = booth_urls.get("pack", shop_url)
+    vote_url = booth_urls.get("vote", shop_url)
     tracking = cf_demo_tracking_js("booth-demo-home")
     return f"""<!DOCTYPE html>
 <html lang="ja">
@@ -377,6 +432,25 @@ def build_demo_portal_html(booth_urls: dict) -> str:
 
       <div class="card featured">
         <div>
+          <img src="assets/04_streamvote_demo.gif" alt="StreamVote & HypeGauge PRO 動作プレビューGIF" class="demo-gif" loading="lazy" />
+          <div class="tag">🔥 NEW 第4弾・わんコメ連携コメント参加型</div>
+          <h2>StreamVote &amp; HypeGauge PRO</h2>
+          <p>視聴者コメントでリアルタイム投票・応援ハイプゲージ・2陣営綱引きバトルが動く！</p>
+          <ul class="spec">
+            <li>わんコメ(OneSDK)公式連携でYouTube/Twitch全対応</li>
+            <li>3モード統合：投票 / 応援ハイプゲージ / 2陣営VS</li>
+            <li>一人1票制限・スパチャ倍率・満タンFEVER紙吹雪演出</li>
+          </ul>
+          <div class="price">FREEお試し版 ¥0 ／ PRO完全版 ¥1,280</div>
+        </div>
+        <div>
+          <a href="vote/index.html" class="btn demo">▶ 模擬コメントで今すぐ体験する</a>
+          <a href="{vote_url}" target="_blank" rel="noopener noreferrer" onclick="if(window.boothTrack)window.boothTrack('booth-click','portal-vote')" class="btn buy">🛒 BOOTH 商品ページを見る</a>
+        </div>
+      </div>
+
+      <div class="card featured">
+        <div>
           <img src="assets/03_completepack_demo.gif" alt="OBS配信者コンプリートパック 動作プレビューGIF" class="demo-gif" loading="lazy" />
           <div class="tag">👑 パック限定特典ウィジェット</div>
           <h2>StreamTicker &amp; RuleBoard PRO</h2>
@@ -402,6 +476,7 @@ def build_demo_portal_html(booth_urls: dict) -> str:
     </div>
 
     <footer>
+      <p style="margin-bottom:10px;"><a href="../obs-guides/index.html" style="color:#38bdf8;font-weight:800;text-decoration:none;">📘 OBS配信ツール導入ガイド一覧（ルーレット・参加型・わんコメ連携）を見る &raquo;</a></p>
       <p>StreamTools Studio / OBS Browser Source HTML5 Widgets (商用・収益化VTuber配信利用OK)</p>
     </footer>
   </div>
@@ -549,6 +624,42 @@ def build_listing_guide() -> str:
 ・全ツールが同じ8テーマ（ネオン/パステル/レトロ/和風/カフェ/ラグジュアリー/ポップ/透過ミニマル）に対応し、配信画面がプロ品質に統一できます
 ・図解入り導入マニュアル同梱／商用利用・収益化配信OK！
 ```
+
+---
+
+## 商品④：StreamVote & HypeGauge（NEW! 高単価主力・わんコメ連携コメント参加型！）
+※無料版（¥0）とPRO版（¥1,280・純利益 ¥1,163/本）を同じ商品ページのバリエーションで登録してください！
+
+- **カテゴリ**: `素材データ ＞ 素材（その他）`（または `ソフトウェア・ハードウェア`）
+- **商品名**:
+  `【わんコメ連携・OBS透過・無料版あり】視聴者コメント連動アンケート＆応援ハイプゲージ＆2陣営VS綱引き「StreamVote & HypeGauge PRO」全8テーマ`
+- **サムネイル画像**:
+  1枚目: `booth_release/thumbnails/05_streamvote_thumb.png`
+  2枚目: `booth_release/thumbnails/04_streamvote_demo.gif`
+  3枚目: `booth_release/thumbnails/04_themes_preview.png`
+- **バリエーション設定**:
+  1. `FREEお試し版（わんコメ連携2択アンケート・2テーマ）` — 価格: **`0円`** — ファイル: `booth_release/04_StreamVoteHype_FREE.zip`
+  2. `PRO完全版（全3モード統合・4択・応援ゲージ・2陣営VS・全8テーマ）` — 価格: **`1,280円`** — ファイル: `booth_release/04_StreamVoteHype_PRO.zip`
+- **BOOTH タグ（必ず登録）**:
+  `OBS` `OBS素材` `わんコメ` `OneComme` `VTuber` `配信素材` `コメント連動` `アンケート` `参加型` `無料`
+- **商品説明文（コピペ用）**:
+```text
+コメントビューア「わんコメ（OneComme）」と連携し、YouTube・Twitch・ツイキャス等の視聴者コメントにリアルタイム反応するOBS透過インタラクティブ・ウィジェットです！
+※わんコメ未導入でも単体クリック操作や「模擬コメント体験」ですぐ動作確認できます。
+
+▶ 購入前にブラウザで模擬コメント連動を体験できます（ライブデモ）：
+{DEMO_BASE_URL}/vote/
+
+■ PRO完全版で使える3大コメント連動モード（1クリック切替）
+1. 視聴者リアルタイム投票（最大4択）：チャットで「1」「2」「3」「4」や好きなキーワードを打つだけで棒グラフ＆得票率％が即時更新！一人1票の重複連投防止・締切カウントダウンタイマー・1位表彰の紙吹雪＆ファンファーレ演出付き。
+2. 応援ハイプゲージ：「がんばれ」「草」「888」「GG」等の応援コメントやスパチャ／ギフト（倍率設定OK！）でゲージが上昇！100%到達で画面全体紙吹雪＋FEVER TIME発動！
+3. 2陣営コメントVS綱引きバトル：「きのこ派 vs たけのこ派」「賛成 vs 反対」など視聴者コメントでゲージを押し合う参加型企画が1分で開始できます。
+
+■ 安心の最新わんコメ仕様対応
+・わんコメ公式「OneSDK」（ポート11180）自動接続＋旧WebSocket自動フォールバック搭載
+・全8種類の統一デザインテーマ（StreamWheel・StreamCounterと完全にデザイン統一！）
+・商用利用・収益化配信・企業勢VTuber様も追加料金なしでご利用いただけます。
+```
 """
 
 
@@ -573,6 +684,10 @@ def build_all_booth_deliverables(booth_urls: dict | None = None) -> dict:
 
     ticker_pro = build_stream_ticker_html("pro", urls["pack"])
     ticker_demo = build_stream_ticker_html("demo", urls["pack"])
+
+    vote_free = build_stream_vote_html("free", urls["vote"])
+    vote_pro = build_stream_vote_html("pro", urls["vote"])
+    vote_demo = build_stream_vote_html("demo", urls["vote"])
 
     # 2. Build offline user guides & 5 BOOTH ZIP packages
     guide_wheel_free = build_offline_guide_html(
@@ -624,6 +739,26 @@ def build_all_booth_deliverables(booth_urls: dict | None = None) -> dict:
             "StreamTickerRuleBoard_PRO.html の設定で「ルールボードのみ」「下部テロップのみ」「両方表示」を自由に選べます。",
         ],
     )
+    guide_vote_free = build_offline_guide_html(
+        "StreamVote & HypeGauge（わんコメ連携）",
+        "FREEお試し版",
+        "StreamVoteHype_FREE.html",
+        [
+            "わんコメ（OneComme）を起動した状態で、OBSの「対話」ウィンドウから右上の「わんコメ未接続」ボタンを押すと OneSDK（ポート11180）へ自動接続されます。",
+            "わんコメ無しでも「模擬コメント体験」ボタンや各選択肢クリックで動作確認・手動集計が可能です。",
+            "PRO完全版では4択投票・応援ハイプゲージ（スパチャ倍率＆FEVER演出）・2陣営コメントVS綱引き・全8テーマが解放されます。",
+        ],
+    )
+    guide_vote_pro = build_offline_guide_html(
+        "StreamVote & HypeGauge（わんコメ連携）",
+        "PRO完全版",
+        "StreamVoteHype_PRO.html",
+        [
+            "わんコメ（OneComme）を起動した状態で「わんコメ未接続」ボタン（または設定内の「起動時自動接続」ON）にすると、YouTube / Twitch / ツイキャス等のコメントをリアルタイム集計します。",
+            "設定パネルから3モード（リアルタイム投票 / 応援ハイプゲージ / 2陣営コメントVS綱引き）をいつでも切り替えられます。",
+            "応援ハイプゲージでは反応ワードに <code>*</code> のみを入力すると全コメント反応モードになり、スパチャ／ギフト受信時は指定倍率で一気にゲージが上昇します。",
+        ],
+    )
 
     zips = {
         "01_StreamWheel_FREE.zip": {
@@ -648,6 +783,14 @@ def build_all_booth_deliverables(booth_urls: dict | None = None) -> dict:
             "StreamTickerRuleBoard_PRO.html": ticker_pro,
             "README_使い方.html": guide_pack,
         },
+        "04_StreamVoteHype_FREE.zip": {
+            "StreamVoteHype_FREE.html": vote_free,
+            "README_使い方.html": guide_vote_free,
+        },
+        "04_StreamVoteHype_PRO.zip": {
+            "StreamVoteHype_PRO.html": vote_pro,
+            "README_使い方.html": guide_vote_pro,
+        },
     }
     zip_sizes = {}
     for zname, contents in zips.items():
@@ -661,10 +804,12 @@ def build_all_booth_deliverables(booth_urls: dict | None = None) -> dict:
     make_counter_thumbnail(THUMB_DIR / "02_streamcounter_thumb.png")
     make_pack_thumbnail(THUMB_DIR / "03_completepack_thumb.png")
     make_themes_gallery_image(THUMB_DIR / "04_themes_preview.png")
+    make_vote_thumbnail(THUMB_DIR / "05_streamvote_thumb.png")
     gifs = [
         make_wheel_demo_gif(THUMB_DIR / "01_streamwheel_demo.gif"),
         make_counter_demo_gif(THUMB_DIR / "02_streamcounter_demo.gif"),
         make_pack_demo_gif(THUMB_DIR / "03_completepack_demo.gif"),
+        make_vote_demo_gif(THUMB_DIR / "04_streamvote_demo.gif"),
     ]
 
     # 4. Write listing guide
@@ -677,6 +822,7 @@ def build_all_booth_deliverables(booth_urls: dict | None = None) -> dict:
         (target_root / "wheel").mkdir(parents=True, exist_ok=True)
         (target_root / "counter").mkdir(parents=True, exist_ok=True)
         (target_root / "ticker").mkdir(parents=True, exist_ok=True)
+        (target_root / "vote").mkdir(parents=True, exist_ok=True)
         (target_root / "assets").mkdir(parents=True, exist_ok=True)
         for g in gifs:
             shutil.copy2(THUMB_DIR / g["file"], target_root / "assets" / g["file"])
@@ -684,6 +830,10 @@ def build_all_booth_deliverables(booth_urls: dict | None = None) -> dict:
         (target_root / "wheel" / "index.html").write_text(wheel_demo, encoding="utf-8", newline="\n")
         (target_root / "counter" / "index.html").write_text(counter_demo, encoding="utf-8", newline="\n")
         (target_root / "ticker" / "index.html").write_text(ticker_demo, encoding="utf-8", newline="\n")
+        (target_root / "vote" / "index.html").write_text(vote_demo, encoding="utf-8", newline="\n")
+
+    # 6. Build SEO OBS Guides linking directly to demos and BOOTH items
+    guide_urls = build_obs_guides(SITE_BASE_URL, urls, [BASE_DIR / "dist", BASE_DIR / "docs"])
 
     return {
         "zips": zip_sizes,
@@ -695,7 +845,9 @@ def build_all_booth_deliverables(booth_urls: dict | None = None) -> dict:
             f"{DEMO_BASE_URL}/wheel/",
             f"{DEMO_BASE_URL}/counter/",
             f"{DEMO_BASE_URL}/ticker/",
+            f"{DEMO_BASE_URL}/vote/",
         ],
+        "obs_guide_urls": guide_urls,
     }
 
 

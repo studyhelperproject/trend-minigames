@@ -342,3 +342,101 @@ def make_pack_demo_gif(out_path: Path) -> dict:
         durations.append(160)
 
     return _save_gif(frames, out_path, durations)
+
+
+def make_vote_demo_gif(out_path: Path) -> dict:
+    """商品④ StreamVote & HypeGauge（わんコメ連携）720x720 動作プレビューGIF"""
+    W = 720
+    base = _obs_checker_bg(W, (11, 16, 32), (17, 25, 46))
+    f_badge = _font(19)
+    f_title = _font(28)
+    f_sub = _font(20)
+    f_mode = _font(23)
+    f_big = _font(46)
+
+    frames = []
+    durations = []
+
+    # 3 scenes x 9 frames = 27 frames
+    for scene in range(3):
+        for step in range(9):
+            img = base.copy()
+            d = ImageDraw.Draw(img)
+            border = (250, 204, 21) if (scene == 1 and step >= 6) else (0, 240, 255)
+            d.rounded_rectangle([18, 18, W - 18, W - 18], radius=24, outline=border, width=5)
+
+            d.rounded_rectangle([38, 36, 408, 76], radius=18, fill=(236, 72, 153))
+            d.text((54, 45), "わんコメ(OneSDK)連携・単体もOK", font=f_badge, fill=(255, 255, 255))
+            d.rounded_rectangle([460, 36, 682, 76], radius=18, fill=(250, 204, 21))
+            d.text((482, 45), f"3-IN-1 MODE {scene + 1}/3", font=f_badge, fill=(15, 23, 42))
+
+            d.text((38, 86), "StreamVote & HypeGauge PRO", font=f_title, fill=(255, 255, 255))
+
+            tabs = ["① 視聴者投票", "② 応援ハイプゲージ", "③ 2陣営VS綱引き"]
+            tx = 38
+            for ti, tname in enumerate(tabs):
+                active = ti == scene
+                bg = (0, 194, 255) if active else (24, 36, 58)
+                fg = (15, 23, 42) if active else (148, 163, 184)
+                d.rounded_rectangle([tx, 136, tx + 206, 176], radius=12, fill=bg)
+                d.text((tx + 14, 145), tname, font=f_badge, fill=fg)
+                tx += 218
+
+            d.rounded_rectangle([42, 198, W - 42, 594], radius=22, fill=(14, 21, 38), outline=border, width=4)
+
+            if scene == 0:
+                d.text((70, 222), "次の企画どれがいい？数字コメントで投票！", font=f_mode, fill=(253, 224, 71))
+                v1 = 12 + step * 3
+                v2 = 10 + step * 2
+                v3 = 6 + step
+                tot = v1 + v2 + v3
+                rows = [
+                    ("1", "ホラーゲーム実況", v1, (255, 42, 133)),
+                    ("2", "視聴者参加型カスタム", v2, (0, 194, 255)),
+                    ("3", "リクエスト歌枠", v3, (139, 92, 246)),
+                ]
+                y0 = 278
+                for key, label, cnt, col in rows:
+                    pct = int(round(cnt / tot * 100))
+                    d.rounded_rectangle([70, y0, W - 70, y0 + 70], radius=14, fill=(24, 34, 58), outline=col, width=3)
+                    bw = max(56, int((W - 140) * (pct / 100.0)))
+                    d.rounded_rectangle([70, y0, 70 + bw, y0 + 70], radius=14, fill=col)
+                    d.text((92, y0 + 18), f"[{key}] {label}", font=f_sub, fill=(255, 255, 255))
+                    d.text((W - 210, y0 + 18), f"{pct}% ({cnt}票)", font=f_sub, fill=(255, 255, 255))
+                    y0 += 86
+                d.text((70, 546), f"▶ 視聴者コメント自動集計中… 合計 {tot} 票（一人1票制限ON）", font=f_badge, fill=(148, 163, 184))
+            elif scene == 1:
+                pct = min(100, 40 + step * 10)
+                is_fever = pct >= 100
+                d.text((70, 222), "コメント＆スパチャで応援ハイプゲージを満タンに！", font=f_mode, fill=(56, 189, 248))
+                d.text((70, 272), f"{pct}%", font=f_big, fill=(253, 224, 71) if is_fever else (0, 240, 255))
+                d.text((240, 290), f"{int(pct * 0.3)} / 30 pt（ギフトは5倍加算!）", font=f_sub, fill=(226, 232, 240))
+                d.rounded_rectangle([70, 354, W - 70, 412], radius=24, fill=(30, 41, 59), outline=border, width=3)
+                fw = max(24, int((W - 140) * (pct / 100.0)))
+                d.rounded_rectangle([70, 354, 70 + fw, 412], radius=24, fill=(250, 204, 21) if is_fever else (236, 72, 153))
+                if is_fever:
+                    d.rounded_rectangle([70, 438, W - 70, 514], radius=16, fill=(225, 29, 72), outline=(250, 204, 21), width=4)
+                    d.text((130, 460), "100% 達成! FEVER TIME 紙吹雪発動!", font=f_mode, fill=(253, 224, 71))
+                else:
+                    d.text((70, 452), "反応ワード: 「がんばれ」「草」「888」「GG」「神」", font=f_sub, fill=(203, 213, 225))
+                d.text((70, 546), "▶ あおい(ギフト): ナイスプレイ！ +5pt 加算！", font=f_badge, fill=(74, 222, 128))
+            else:
+                lpct = 46 + (step * 2 if step < 6 else 12)
+                rpct = 100 - lpct
+                d.text((70, 222), "究極の2択！コメント綱引きリアルタイムバトル", font=f_mode, fill=(253, 224, 71))
+                d.text((70, 280), f"きのこ派 {lpct}%", font=_font(31), fill=(251, 113, 133))
+                d.text((386, 280), f"{rpct}% たけのこ派", font=_font(31), fill=(56, 189, 248))
+                d.rounded_rectangle([70, 352, W - 70, 424], radius=24, fill=(14, 165, 233), outline=(255, 255, 255), width=3)
+                lw = int((W - 140) * (lpct / 100.0))
+                d.rounded_rectangle([70, 352, 70 + lw, 424], radius=24, fill=(236, 72, 153))
+                d.rectangle([70 + lw - 4, 344, 70 + lw + 4, 432], fill=(250, 204, 21))
+                d.text((70, 466), "コメントに「きのこ」「たけのこ」と書くだけでゲージが動く！", font=f_sub, fill=(226, 232, 240))
+                d.text((70, 546), "▶ れん: きのこ派しか勝たん！ → 左チーム +1票！", font=f_badge, fill=(251, 113, 133))
+
+            d.rounded_rectangle([38, 616, W - 38, 682], radius=16, fill=(20, 30, 54), outline=(250, 204, 21), width=3)
+            d.text((54, 635), "FREE版 0円 ／ PRO完全版 1,280円（全3モード＋全8テーマ）", font=f_sub, fill=(253, 224, 71))
+
+            frames.append(img)
+            durations.append(220)
+
+    return _save_gif(frames, out_path, durations)
