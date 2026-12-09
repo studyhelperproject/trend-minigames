@@ -10,6 +10,7 @@ BOOTH デジタル商品ビルド＆ライブデモ生成スクリプト
 
 import json
 import math
+import shutil
 import zipfile
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
@@ -32,8 +33,14 @@ DOCS_DEMO_DIR = BASE_DIR / "docs" / "booth-demo"
 
 SITE_BASE_URL = "https://studyhelperproject.github.io/trend-minigames"
 DEMO_BASE_URL = f"{SITE_BASE_URL}/booth-demo"
-# ショップ開設後に実際の BOOTH ショップURL（例: https://xxxx.booth.pm/）へ差し替え可能
-DEFAULT_BOOTH_URL = "https://booth.pm/ja/search/StreamWheel%20OBS"
+# 公開済み BOOTH 公式ショップ＆各商品ページURL
+DEFAULT_BOOTH_URL = "https://studyhelper.booth.pm/"
+BOOTH_ITEM_URLS = {
+    "shop": "https://studyhelper.booth.pm/",
+    "wheel": "https://studyhelper.booth.pm/items/9336255",
+    "counter": "https://studyhelper.booth.pm/items/9336317",
+    "pack": "https://studyhelper.booth.pm/items/9336376",
+}
 
 
 def _font(size: int):
@@ -69,6 +76,28 @@ def _grad_bg(size: tuple, c1: tuple, c2: tuple) -> Image.Image:
         col = tuple(int(c1[i] * (1 - t) + c2[i] * t) for i in range(3))
         draw.line([(0, y), (w, y)], fill=col)
     return img
+
+
+def make_shop_icon(out_path: Path) -> None:
+    """BOOTH ショップアイコン用 500x500 PNG"""
+    W = 500
+    img = _grad_bg((W, W), (10, 14, 34), (48, 16, 68))
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle([18, 18, W - 18, W - 18], radius=64, fill=(11, 16, 30), outline=(0, 240, 255), width=8)
+    # Central stylized OBS lens / studio wheel emblem
+    cx, cy, r = 250, 198, 118
+    d.ellipse([cx - r - 10, cy - r - 10, cx + r + 10, cy + r + 10], fill=(15, 23, 42), outline=(250, 204, 21), width=6)
+    cols = [(255, 42, 133), (0, 194, 255), (139, 92, 246), (16, 185, 129), (245, 158, 11), (236, 72, 153)]
+    for i, col in enumerate(cols):
+        d.pieslice([cx - r, cy - r, cx + r, cy + r], start=i * 60 - 90, end=(i + 1) * 60 - 90, fill=col, outline=(255, 255, 255), width=3)
+    d.ellipse([cx - 46, cy - 46, cx + 46, cy + 46], fill=(11, 16, 30), outline=(0, 240, 255), width=6)
+    d.text((cx - 32, cy - 22), "OBS", font=_font(30), fill=(253, 224, 71))
+    # Studio brand text
+    d.text((54, 344), "StreamTools", font=_font(54), fill=(255, 255, 255))
+    d.rounded_rectangle([88, 416, 412, 458], radius=20, fill=(255, 42, 133))
+    d.text((120, 424), "OBS 配信ツール工房", font=_font(24), fill=(255, 255, 255))
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    img.save(out_path, format="PNG", optimize=True)
 
 
 def make_wheel_thumbnail(out_path: Path) -> None:
@@ -226,7 +255,11 @@ def make_themes_gallery_image(out_path: Path) -> None:
     img.save(out_path, format="PNG", optimize=True)
 
 
-def build_demo_portal_html(booth_shop_url: str) -> str:
+def build_demo_portal_html(booth_urls: dict) -> str:
+    shop_url = booth_urls.get("shop", DEFAULT_BOOTH_URL)
+    wheel_url = booth_urls.get("wheel", shop_url)
+    counter_url = booth_urls.get("counter", shop_url)
+    pack_url = booth_urls.get("pack", shop_url)
     tracking = cf_demo_tracking_js("booth-demo-home")
     return f"""<!DOCTYPE html>
 <html lang="ja">
@@ -268,6 +301,10 @@ def build_demo_portal_html(booth_shop_url: str) -> str:
       border-radius: 18px; padding: 20px; display: flex; flex-direction: column; justify-content: space-between;
     }}
     .card.featured {{ border-color: #fde047; background: linear-gradient(160deg, rgba(42,14,22,0.92), rgba(15,23,42,0.96)); }}
+    .demo-gif {{
+      width: 100%; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 12px;
+      border: 1.5px solid rgba(56, 189, 248, 0.4); margin-bottom: 12px; display: block;
+    }}
     .tag {{ font-size: 0.72rem; font-weight: 900; color: #fde047; margin-bottom: 6px; }}
     .card h2 {{ font-size: 1.15rem; margin-bottom: 8px; color: #fff; }}
     .card p {{ font-size: 0.84rem; color: #cbd5e1; margin-bottom: 12px; }}
@@ -293,12 +330,16 @@ def build_demo_portal_html(booth_shop_url: str) -> str:
       <span class="pill">🎥 OBS Studio / VTuber・ゲーム実況・雑談配信向け</span>
       <h1>OBS透過 HTML5 配信演出ウィジェット ライブデモ</h1>
       <p class="lead">インストール不要・完全オフライン対応！OBS のブラウザソースに HTML を選ぶだけで即使える配信ツールを、購入前にブラウザ上で全機能お試しいただけます。</p>
-      <a href="../index.html" style="color:#38bdf8;font-size:0.82rem;font-weight:800;text-decoration:none;">← 無料Webツール＆ミニゲーム総合ポータルへ</a>
+      <div style="display:flex;justify-content:center;gap:14px;flex-wrap:wrap;align-items:center;">
+        <a href="{shop_url}" target="_blank" rel="noopener noreferrer" onclick="if(window.boothTrack)window.boothTrack('booth-click','portal-hero-shop')" style="display:inline-block;background:linear-gradient(90deg,#facc15,#f97316);color:#090d16;font-size:0.86rem;font-weight:900;padding:8px 18px;border-radius:999px;text-decoration:none;">🛒 BOOTH公式ショップを見る &raquo;</a>
+        <a href="../index.html" style="color:#38bdf8;font-size:0.82rem;font-weight:800;text-decoration:none;">← 無料Webツール＆ミニゲーム総合ポータルへ</a>
+      </div>
     </div>
 
     <div class="grid">
       <div class="card">
         <div>
+          <img src="assets/01_streamwheel_demo.gif" alt="StreamWheel PRO 動作プレビューGIF" class="demo-gif" loading="lazy" />
           <div class="tag">🎡 第1弾・人気企画ツール</div>
           <h2>StreamWheel（カスタム抽選ルーレット）</h2>
           <p>罰ゲーム・雑談お題・歌枠・参加型抽選に！滑らかな物理回転＋効果音＆紙吹雪。</p>
@@ -311,12 +352,13 @@ def build_demo_portal_html(booth_shop_url: str) -> str:
         </div>
         <div>
           <a href="wheel/index.html" class="btn demo">▶ ブラウザでライブデモを回す</a>
-          <a href="{booth_shop_url}" target="_blank" rel="noopener noreferrer" onclick="if(window.boothTrack)window.boothTrack('booth-click','portal-wheel')" class="btn buy">🛒 BOOTH 商品ページへ</a>
+          <a href="{wheel_url}" target="_blank" rel="noopener noreferrer" onclick="if(window.boothTrack)window.boothTrack('booth-click','portal-wheel')" class="btn buy">🛒 BOOTH 商品ページへ（無料版あり）</a>
         </div>
       </div>
 
       <div class="card">
         <div>
+          <img src="assets/02_streamcounter_demo.gif" alt="StreamCounter & Board PRO 動作プレビューGIF" class="demo-gif" loading="lazy" />
           <div class="tag">📊 第2弾・毎日使える4-in-1</div>
           <h2>StreamCounter &amp; Board（統合ボード）</h2>
           <p>デスカウンター・対戦勝敗・参加型順番待ち・ポモドーロ時計をこれ1つに統合！</p>
@@ -329,12 +371,13 @@ def build_demo_portal_html(booth_shop_url: str) -> str:
         </div>
         <div>
           <a href="counter/index.html" class="btn demo">▶ ブラウザで4モードを体験</a>
-          <a href="{booth_shop_url}" target="_blank" rel="noopener noreferrer" onclick="if(window.boothTrack)window.boothTrack('booth-click','portal-counter')" class="btn buy">🛒 BOOTH 商品ページへ</a>
+          <a href="{counter_url}" target="_blank" rel="noopener noreferrer" onclick="if(window.boothTrack)window.boothTrack('booth-click','portal-counter')" class="btn buy">🛒 BOOTH 商品ページへ（無料版あり）</a>
         </div>
       </div>
 
       <div class="card featured">
         <div>
+          <img src="assets/03_completepack_demo.gif" alt="OBS配信者コンプリートパック 動作プレビューGIF" class="demo-gif" loading="lazy" />
           <div class="tag">👑 パック限定特典ウィジェット</div>
           <h2>StreamTicker &amp; RuleBoard PRO</h2>
           <p>初見さん向けルール案内を自動スライド表示＋画面下部ニュース速報風テロップ！</p>
@@ -347,7 +390,7 @@ def build_demo_portal_html(booth_shop_url: str) -> str:
         </div>
         <div>
           <a href="ticker/index.html" class="btn demo">▶ ルールボード＆テロップを体験</a>
-          <a href="{booth_shop_url}" target="_blank" rel="noopener noreferrer" onclick="if(window.boothTrack)window.boothTrack('booth-click','portal-pack')" class="btn buy">👑 お得なコンプリートパックを見る</a>
+          <a href="{pack_url}" target="_blank" rel="noopener noreferrer" onclick="if(window.boothTrack)window.boothTrack('booth-click','portal-pack')" class="btn buy">👑 お得なコンプリートパックを見る</a>
         </div>
       </div>
     </div>
@@ -355,7 +398,7 @@ def build_demo_portal_html(booth_shop_url: str) -> str:
     <div class="pack-banner">
       <h2 style="color:#fde047;margin-bottom:8px;">👑 全部入り！OBS配信者コンプリートパック（¥1,680）</h2>
       <p style="font-size:0.88rem;color:#e2e8f0;margin-bottom:14px;">StreamWheel PRO（¥980）＋ StreamCounter &amp; Board PRO（¥980）＋ 限定特典 RuleBoard &amp; Ticker PRO がすべてセット。全ツール8テーマ統一・商用収益化配信OK！</p>
-      <a href="{booth_shop_url}" target="_blank" rel="noopener noreferrer" onclick="if(window.boothTrack)window.boothTrack('booth-click','portal-pack-banner')" class="btn buy" style="max-width:360px;margin:0 auto;">🛒 BOOTHでコンプリートパックを入手 &raquo;</a>
+      <a href="{pack_url}" target="_blank" rel="noopener noreferrer" onclick="if(window.boothTrack)window.boothTrack('booth-click','portal-pack-banner')" class="btn buy" style="max-width:360px;margin:0 auto;">🛒 BOOTHでコンプリートパックを入手 &raquo;</a>
     </div>
 
     <footer>
@@ -509,21 +552,27 @@ def build_listing_guide() -> str:
 """
 
 
-def build_all_booth_deliverables(booth_shop_url: str = DEFAULT_BOOTH_URL) -> dict:
+def build_all_booth_deliverables(booth_urls: dict | None = None) -> dict:
+    urls = dict(BOOTH_ITEM_URLS)
+    if isinstance(booth_urls, str):
+        urls = {k: booth_urls for k in urls}
+    elif isinstance(booth_urls, dict):
+        urls.update(booth_urls)
+
     RELEASE_DIR.mkdir(parents=True, exist_ok=True)
     THUMB_DIR.mkdir(parents=True, exist_ok=True)
 
-    # 1. Build HTML payloads for FREE, PRO, and DEMO
-    wheel_free = build_stream_wheel_html("free", booth_shop_url)
-    wheel_pro = build_stream_wheel_html("pro", booth_shop_url)
-    wheel_demo = build_stream_wheel_html("demo", booth_shop_url)
+    # 1. Build HTML payloads for FREE, PRO, and DEMO (pointing to exact live BOOTH item URLs!)
+    wheel_free = build_stream_wheel_html("free", urls["wheel"])
+    wheel_pro = build_stream_wheel_html("pro", urls["wheel"])
+    wheel_demo = build_stream_wheel_html("demo", urls["wheel"])
 
-    counter_free = build_stream_counter_html("free", booth_shop_url)
-    counter_pro = build_stream_counter_html("pro", booth_shop_url)
-    counter_demo = build_stream_counter_html("demo", booth_shop_url)
+    counter_free = build_stream_counter_html("free", urls["counter"])
+    counter_pro = build_stream_counter_html("pro", urls["counter"])
+    counter_demo = build_stream_counter_html("demo", urls["counter"])
 
-    ticker_pro = build_stream_ticker_html("pro", booth_shop_url)
-    ticker_demo = build_stream_ticker_html("demo", booth_shop_url)
+    ticker_pro = build_stream_ticker_html("pro", urls["pack"])
+    ticker_demo = build_stream_ticker_html("demo", urls["pack"])
 
     # 2. Build offline user guides & 5 BOOTH ZIP packages
     guide_wheel_free = build_offline_guide_html(
@@ -606,7 +655,8 @@ def build_all_booth_deliverables(booth_shop_url: str = DEFAULT_BOOTH_URL) -> dic
         write_zip(zp, contents)
         zip_sizes[zname] = zp.stat().st_size
 
-    # 3. Generate 1200x1200 BOOTH thumbnails & 720x720 animated promo GIFs
+    # 3. Generate 500x500 shop icon, 1200x1200 BOOTH thumbnails & 720x720 animated promo GIFs
+    make_shop_icon(THUMB_DIR / "00_shop_icon.png")
     make_wheel_thumbnail(THUMB_DIR / "01_streamwheel_thumb.png")
     make_counter_thumbnail(THUMB_DIR / "02_streamcounter_thumb.png")
     make_pack_thumbnail(THUMB_DIR / "03_completepack_thumb.png")
@@ -621,12 +671,15 @@ def build_all_booth_deliverables(booth_shop_url: str = DEFAULT_BOOTH_URL) -> dic
     guide_md = build_listing_guide()
     (RELEASE_DIR / "BOOTH_LISTING_GUIDE.md").write_text(guide_md, encoding="utf-8", newline="\n")
 
-    # 5. Deploy interactive live demo to both dist/booth-demo and docs/booth-demo
-    demo_portal = build_demo_portal_html(booth_shop_url)
+    # 5. Deploy interactive live demo + GIF previews to both dist/booth-demo and docs/booth-demo
+    demo_portal = build_demo_portal_html(urls)
     for target_root in (DIST_DEMO_DIR, DOCS_DEMO_DIR):
         (target_root / "wheel").mkdir(parents=True, exist_ok=True)
         (target_root / "counter").mkdir(parents=True, exist_ok=True)
         (target_root / "ticker").mkdir(parents=True, exist_ok=True)
+        (target_root / "assets").mkdir(parents=True, exist_ok=True)
+        for g in gifs:
+            shutil.copy2(THUMB_DIR / g["file"], target_root / "assets" / g["file"])
         (target_root / "index.html").write_text(demo_portal, encoding="utf-8", newline="\n")
         (target_root / "wheel" / "index.html").write_text(wheel_demo, encoding="utf-8", newline="\n")
         (target_root / "counter" / "index.html").write_text(counter_demo, encoding="utf-8", newline="\n")
