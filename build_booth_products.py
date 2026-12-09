@@ -350,7 +350,8 @@ def build_demo_portal_html(booth_urls: dict) -> str:
     }}
     h1 {{ font-size: clamp(1.45rem, 3.6vw, 2.2rem); margin-bottom: 10px; }}
     .lead {{ font-size: 0.92rem; color: #cbd5e1; max-width: 740px; margin: 0 auto 16px; }}
-    .grid {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; margin-bottom: 28px; }}
+    .grid {{ display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; margin-bottom: 28px; }}
+    @media (max-width: 720px) {{ .grid {{ grid-template-columns: 1fr; }} }}
     .card {{
       background: rgba(15, 23, 42, 0.95); border: 2px solid rgba(56, 189, 248, 0.45);
       border-radius: 18px; padding: 20px; display: flex; flex-direction: column; justify-content: space-between;
@@ -407,7 +408,7 @@ def build_demo_portal_html(booth_urls: dict) -> str:
         </div>
         <div>
           <a href="wheel/index.html" class="btn demo">▶ ブラウザでライブデモを回す</a>
-          <a href="{wheel_url}" target="_blank" rel="noopener noreferrer" onclick="if(window.boothTrack)window.boothTrack('booth-click','portal-wheel')" class="btn buy">🛒 BOOTH 商品ページへ（無料版あり）</a>
+          <a href="{wheel_url}" target="_blank" rel="noopener noreferrer" onclick="if(window.boothTrack)window.boothTrack('booth-click','portal-wheel')" class="btn buy">🛒 BOOTH 商品ページ（無料版あり）</a>
         </div>
       </div>
 
@@ -426,7 +427,7 @@ def build_demo_portal_html(booth_urls: dict) -> str:
         </div>
         <div>
           <a href="counter/index.html" class="btn demo">▶ ブラウザで4モードを体験</a>
-          <a href="{counter_url}" target="_blank" rel="noopener noreferrer" onclick="if(window.boothTrack)window.boothTrack('booth-click','portal-counter')" class="btn buy">🛒 BOOTH 商品ページへ（無料版あり）</a>
+          <a href="{counter_url}" target="_blank" rel="noopener noreferrer" onclick="if(window.boothTrack)window.boothTrack('booth-click','portal-counter')" class="btn buy">🛒 BOOTH 商品ページ（無料版あり）</a>
         </div>
       </div>
 

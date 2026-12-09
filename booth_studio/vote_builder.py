@@ -91,8 +91,9 @@ def build_stream_vote_html(edition: str, booth_item_url: str) -> str:
 
     .toolbar {{
       position: fixed; top: {'52px' if is_demo else '12px'}; right: 12px; z-index: 70;
-      display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; transition: opacity 0.25s;
+      display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; transition: opacity 0.25s, right 0.25s ease;
     }}
+    body.drawer-open .toolbar {{ right: 400px; }}
     body.stream-mode .toolbar {{ opacity: 0.08; }}
     body.stream-mode .toolbar:hover {{ opacity: 1; }}
     .tool-btn {{
