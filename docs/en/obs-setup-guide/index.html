@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Add a Transparent HTML5 Wheel &amp; Death Counter to OBS (30-Second Guide)</title>
+  <meta name="description" content="Step-by-step guide to adding zero-install, transparent HTML5 browser source widgets (roulette wheel, death counter, viewer queue, live poll) to OBS Studio without chroma key." />
+  <link rel="canonical" href="https://studyhelperproject.github.io/trend-minigames/en/obs-setup-guide/" />
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background:#070b14; color:#f1f5f9; line-height:1.75; margin:0; padding:26px 16px 64px; }
+    .wrap { max-width: 820px; margin: 0 auto; }
+    a { color: #38bdf8; }
+    .box { background:#0f172a; border:2px solid #00f0ff; border-radius:20px; padding:26px; margin-bottom:24px; }
+    h1 { font-size: clamp(1.4rem, 3.4vw, 2rem); color:#fff; margin:0 0 10px; }
+    h2 { font-size: 1.2rem; color:#fde047; margin:24px 0 10px; border-left:4px solid #ec4899; padding-left:10px; }
+    code { background:#050811; border:1px solid #334155; color:#4ade80; padding:2px 7px; border-radius:6px; }
+    .btn { display:inline-block; background:linear-gradient(90deg,#facc15,#f97316); color:#090d16; font-weight:900; padding:11px 18px; border-radius:12px; text-decoration:none; margin-top:10px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <p style="font-size:0.84rem;margin-bottom:14px;"><a href="../index.html">← Back to StreamTools Studio (EN)</a></p>
+    <div class="box">
+      <h1>How to Add Transparent HTML5 Overlays to OBS Studio in 30 Seconds</h1>
+      <p>Skip green-screen chroma key glitches and laggy web tabs. Local HTML5 OBS Browser Source widgets render directly inside OBS at 60fps with native alpha transparency.</p>
+      <a href="../index.html" class="btn">▶ Explore Live Demos &amp; Widgets »</a>
+    </div>
+    <h2>Step 1. Add a Local Browser Source in OBS</h2>
+    <ol>
+      <li>Unzip your widget package anywhere on your PC or Mac.</li>
+      <li>In OBS Studio, click <strong>+</strong> under Sources and choose <strong>Browser</strong>.</li>
+      <li>Check <strong>Local file</strong> and select the widget <code>.html</code> file.</li>
+      <li>Set Width to <code>1280</code> and Height to <code>720</code>, then click OK.</li>
+    </ol>
+    <h2>Step 2. Control Live During Your Stream (Interact Window)</h2>
+    <ol>
+      <li>Right-click the Browser Source in OBS and select <strong>Interact</strong>.</li>
+      <li>Spin wheels with <code>Space</code>, update counters with <code>↑</code> / <code>↓</code>, and toggle clean Stream Mode with <code>H</code>.</li>
+      <li>All counts, themes, and queue lists auto-save locally even if you restart OBS.</li>
+    </ol>
+  </div>
+  
+<script>
+(function() {
+  if (window.location.hostname !== 'studyhelperproject.github.io') return;
+  window.boothTrack = function(evType, label) {
+    try {
+      const uid = 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+        const r = Math.random() * 16 | 0;
+        return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
+      });
+      const payload = {
+        memory: {}, timings: {}, firstPaint: 0, firstContentfulPaint: 0,
+        startTime: Math.ceil(performance.timeOrigin + performance.now()),
+        pageloadId: uid, eventType: 1, nt: 'routing-apis', ntapi: 1,
+        location: 'https://studyhelperproject.github.io/trend-minigames/ev/' + evType + '/' + (label || 'en-obs-guide'),
+        referrer: window.location.origin + window.location.pathname,
+        versions: { fl: '', js: '2026.10.1', timings: 1 },
+        siteToken: '0ec3287332604ee58676804a94371bdb'
+      };
+      if (navigator.sendBeacon) {
+        payload.st = 1;
+        navigator.sendBeacon('https://cloudflareinsights.com/cdn-cgi/rum', new Blob([JSON.stringify(payload)], { type: 'application/json' }));
+      } else {
+        payload.st = 2;
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', 'https://cloudflareinsights.com/cdn-cgi/rum', true);
+        xhr.setRequestHeader('content-type', 'application/json');
+        xhr.send(JSON.stringify(payload));
+      }
+    } catch (e) {}
+  };
+})();
+</script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "0ec3287332604ee58676804a94371bdb"}'></script><!-- End Cloudflare Web Analytics -->
+
+</body>
+</html>

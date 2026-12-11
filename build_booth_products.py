@@ -17,6 +17,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 from booth_studio.common import THEMES, build_offline_guide_html, cf_demo_tracking_js
 from booth_studio.counter_builder import build_stream_counter_html
+from booth_studio.en_store_builder import build_english_storefront, load_stripe_links
 from booth_studio.gif_builder import (
     make_counter_demo_gif,
     make_pack_demo_gif,
@@ -836,6 +837,10 @@ def build_all_booth_deliverables(booth_urls: dict | None = None) -> dict:
     # 6. Build SEO OBS Guides linking directly to demos and BOOTH items
     guide_urls = build_obs_guides(SITE_BASE_URL, urls, [BASE_DIR / "dist", BASE_DIR / "docs"])
 
+    # 7. Build Global English Storefront (Plan 2: USD Direct Sales via Stripe Payment Links)
+    stripe_links = load_stripe_links(BASE_DIR / "config" / "stripe_links.json")
+    en_urls = build_english_storefront(SITE_BASE_URL, urls, stripe_links, [BASE_DIR / "dist", BASE_DIR / "docs"])
+
     return {
         "zips": zip_sizes,
         "thumbnails": sorted(p.name for p in THUMB_DIR.glob("*.png")),
@@ -849,6 +854,7 @@ def build_all_booth_deliverables(booth_urls: dict | None = None) -> dict:
             f"{DEMO_BASE_URL}/vote/",
         ],
         "obs_guide_urls": guide_urls,
+        "en_store_urls": en_urls,
     }
 
 

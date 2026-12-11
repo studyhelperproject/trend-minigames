@@ -1588,6 +1588,8 @@ def build_all() -> dict:
         (f"{SITE_BASE_URL}/obs-guides/obs-roulette-free/", "1.0"),
         (f"{SITE_BASE_URL}/obs-guides/obs-participation-queue/", "1.0"),
         (f"{SITE_BASE_URL}/obs-guides/onecomme-obs-poll/", "1.0"),
+        (f"{SITE_BASE_URL}/en/", "1.0"),
+        (f"{SITE_BASE_URL}/en/obs-setup-guide/", "0.9"),
     ]
     sitemap_urls.extend(booth_demo_urls)
 
