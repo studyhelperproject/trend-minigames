@@ -44,7 +44,7 @@ BOOTH_ITEM_URLS = {
     "wheel": "https://studyhelper.booth.pm/items/9336255",
     "counter": "https://studyhelper.booth.pm/items/9336317",
     "pack": "https://studyhelper.booth.pm/items/9336376",
-    "vote": "https://studyhelper.booth.pm/",  # 商品④出品後に個別URLへ差し替え可能
+    "vote": "https://studyhelper.booth.pm/items/9355375",
 }
 
 
