@@ -1,6 +1,33 @@
 {
-  "stripe_account_id": "acct_1Ul2FmCeJoMywZw3",
-  "livemode": false,
+  "stripe_account_id": "acct_1UlLR6E4Icrc3aH0",
+  "livemode": true,
+  "products": {
+    "wheel_pro": {
+      "product_id": "prod_Vn3SHEvSsvYYrq",
+      "price_id": "price_1UlTM2E4Icrc3aH0J5bhpqwA",
+      "unit_amount_usd_cents": 900,
+      "filename": "01_StreamWheel_PRO.zip"
+    },
+    "counter_pro": {
+      "product_id": "prod_Vn3S4RdNIWX3Kf",
+      "price_id": "price_1UlTMDE4Icrc3aH0umJOEdjq",
+      "unit_amount_usd_cents": 900,
+      "filename": "02_StreamCounterBoard_PRO.zip"
+    },
+    "vote_pro": {
+      "product_id": "prod_Vn3SA6k4FeFNGz",
+      "price_id": "price_1UlTMEE4Icrc3aH06KlKzvZV",
+      "unit_amount_usd_cents": 1200,
+      "filename": "04_StreamVoteHype_PRO.zip"
+    },
+    "bundle_pro": {
+      "product_id": "prod_Vn3SZQVsc7whIQ",
+      "price_id": "price_1UlTMEE4Icrc3aH0ngkaV8kv",
+      "unit_amount_usd_cents": 1900,
+      "filename": "03_OBS_Streamer_CompletePack_PRO.zip"
+    }
+  },
+  "worker_base_url": "",
   "wheel_usd": "",
   "counter_usd": "",
   "vote_usd": "",

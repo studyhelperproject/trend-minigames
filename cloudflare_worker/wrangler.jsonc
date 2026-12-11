@@ -1,0 +1,18 @@
+{
+  "$schema": "https://developers.cloudflare.com/workers/wrangler/configuration/schema.json",
+  "name": "streamtools-delivery",
+  "main": "delivery_worker.js",
+  "compatibility_date": "2026-12-11",
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  },
+  "kv_namespaces": [
+    {
+      "binding": "PRODUCT_ZIPS",
+      "id": "<TO_BE_CREATED_VIA_MCP>"
+    }
+  ]
+}
