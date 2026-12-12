@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StreamVote &amp; HypeGauge LIVE DEMO (Full PRO) — OBS Chat Reactive Overlay</title>
+  <style>
+    :root {
+      --bg: rgba(10, 14, 28, 0.90); --card: rgba(16, 24, 46, 0.94); --border: #00f0ff;
+      --accent: #ff2a85; --accent2: #00f0ff; --text: #f8fafc; --muted: #94a3b8;
+      --glow: 0 0 24px rgba(0, 240, 255, 0.35);
+      --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden; font-family: var(--font);
+      color: var(--text); background: radial-gradient(circle at 20% 15%, #1e293b 0%, #090d16 70%); user-select: none;
+    }
+    canvas#confettiCanvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 90; }
+    .demo-bar {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 85;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+      padding: 8px 16px; background: rgba(6, 9, 17, 0.95); border-bottom: 2px solid #fde047; font-size: 0.8rem;
+    }
+    .demo-actions { display: flex; gap: 8px; }
+    .demo-btn { text-decoration: none; color: #e2e8f0; background: #1e293b; border: 1px solid #475569; padding: 5px 12px; border-radius: 999px; font-weight: 800; font-size: 0.76rem; }
+    .demo-btn.primary { background: linear-gradient(90deg, #facc15, #f97316); color: #090d16; border: none; }
+    .free-pill {
+      position: fixed; bottom: 8px; left: 10px; z-index: 40; background: rgba(15,23,42,0.88);
+      border: 1px solid rgba(250,204,21,0.5); border-radius: 999px; padding: 4px 12px; font-size: 0.72rem; display: flex; gap: 8px;
+    }
+    .free-pill a { color: #fde047; font-weight: 800; text-decoration: none; }
+    body.stream-mode .free-pill { opacity: 0; pointer-events: none; }
+
+    .toolbar {
+      position: fixed; top: 52px; right: 12px; z-index: 80;
+      display: flex; gap: 6px; transition: opacity 0.25s, right 0.25s ease;
+    }
+    body.drawer-open .toolbar { right: 396px; }
+    body.stream-mode .toolbar { opacity: 0.08; }
+    body.stream-mode .toolbar:hover { opacity: 1; }
+    .tool-btn {
+      background: rgba(15, 23, 42, 0.92); color: #f8fafc; border: 1.5px solid var(--border);
+      border-radius: 10px; padding: 6px 11px; font-size: 0.76rem; font-weight: 800; cursor: pointer;
+    }
+    .tool-btn.sim { background: linear-gradient(90deg, #ec4899, #8b5cf6); border-color: #fde047; }
+    .stage-wrap {
+      width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;
+      padding: 78px 20px 20px; transition: padding-right 0.25s ease;
+    }
+    body.drawer-open .stage-wrap { padding-right: 396px; }
+    .widget-card {
+      width: min(650px, 100%); background: var(--bg); border: 3px solid var(--border);
+      border-radius: 24px; padding: 22px 24px; box-shadow: var(--glow), 0 18px 44px rgba(0,0,0,0.52);
+    }
+    .w-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .w-badge { background: var(--accent); color: #fff; font-size: 0.74rem; font-weight: 900; padding: 4px 12px; border-radius: 999px; }
+    .w-meta { font-size: 0.82rem; font-weight: 900; color: var(--muted); }
+    .w-title { font-size: 1.38rem; font-weight: 900; margin-bottom: 14px; }
+    .poll-row {
+      position: relative; background: var(--card); border: 2px solid rgba(255,255,255,0.14);
+      border-radius: 14px; overflow: hidden; padding: 11px 14px; cursor: pointer; margin-bottom: 10px;
+    }
+    .poll-bar { position: absolute; left: 0; top: 0; bottom: 0; width: 0%; opacity: 0.36; transition: width 0.4s ease; }
+    .poll-content { position: relative; z-index: 2; display: flex; justify-content: space-between; align-items: center; }
+    .poll-key { display: inline-flex; width: 32px; height: 32px; align-items: center; justify-content: center; border-radius: 9px; font-weight: 900; margin-right: 10px; }
+    .hype-track { height: 34px; border-radius: 999px; background: rgba(0,0,0,0.42); border: 2px solid var(--border); overflow: hidden; margin: 10px 0 14px; }
+    .hype-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent2), var(--accent), #fde047); transition: width 0.35s ease; }
+    .vs-bar-wrap { height: 38px; border-radius: 999px; overflow: hidden; display: flex; border: 2px solid var(--border); margin: 12px 0; }
+    .vs-left { height: 100%; width: 50%; background: linear-gradient(90deg, #ff2a85, #fb7185); transition: width 0.35s ease; }
+    .vs-right { height: 100%; flex: 1; background: linear-gradient(90deg, #38bdf8, #00c2ff); }
+    .w-footer { margin-top: 12px; padding-top: 10px; border-top: 1px dashed rgba(255,255,255,0.18); display: flex; justify-content: space-between; align-items: center; font-size: 0.8rem; color: var(--muted); }
+    .q-btn { background: rgba(255,255,255,0.1); color: var(--text); border: 1px solid rgba(255,255,255,0.22); border-radius: 8px; padding: 5px 10px; font-size: 0.76rem; font-weight: 800; cursor: pointer; }
+    body.stream-mode .q-btn { opacity: 0; pointer-events: none; }
+
+    .drawer {
+      position: fixed; top: 44px; right: 0; bottom: 0; width: 380px; max-width: 94vw;
+      background: rgba(9, 13, 24, 0.97); border-left: 2px solid var(--border); padding: 18px 16px 32px; overflow-y: auto; z-index: 75;
+      transform: translateX(105%); transition: transform 0.25s ease; color: #f8fafc;
+    }
+    .drawer.open { transform: translateX(0); }
+    .drawer h2 { font-size: 1.05rem; color: #fde047; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+    .mode-pills { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 12px; }
+    .mode-pill { background: #1e293b; color: #cbd5e1; border: 1.5px solid #334155; border-radius: 9px; padding: 8px 4px; font-size: 0.75rem; font-weight: 900; cursor: pointer; }
+    .mode-pill.active { background: #0284c7; color: #fff; border-color: #38bdf8; }
+    .mode-pill.locked { opacity: 0.45; cursor: not-allowed; }
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 0.76rem; color: #cbd5e1; font-weight: 800; margin-bottom: 4px; }
+    .field input, .field select, .field textarea { width: 100%; background: #0f172a; color: #fff; border: 1px solid #334155; border-radius: 8px; padding: 7px 9px; font-size: 0.84rem; font-family: inherit; }
+    .btn-save { width: 100%; padding: 9px; border-radius: 10px; border: none; font-weight: 900; background: linear-gradient(90deg, #10b981, #06b6d4); color: #052e16; cursor: pointer; }
+    @media (max-width: 900px) { body.drawer-open .stage-wrap, body.drawer-open .toolbar { padding-right: 20px; right: 12px; } }
+  </style>
+</head>
+<body>
+  <canvas id="confettiCanvas"></canvas>
+  
+  <div class="demo-bar">
+    <span>💬 <strong>StreamVote &amp; HypeGauge PRO Live Demo</strong> — Click "Simulate Live Chat" to preview real-time Polls, Hype Gauge &amp; VS Battles!</span>
+    <div class="demo-actions">
+      <a href="../../index.html" class="demo-btn">← All Widgets</a>
+      <a href="https://buy.stripe.com/5kQ3cve2ubCJ5NAb31ew802" target="_blank" rel="noopener noreferrer" onclick="if(window.boothTrack)window.boothTrack('stripe-click','en-demo-vote')" class="demo-btn primary">💳 Buy PRO ($12) &raquo;</a>
+    </div>
+  </div>
+  <div class="toolbar">
+    <button class="tool-btn sim" id="btnSimulate">🎬 Simulate Live Chat</button>
+    <button class="tool-btn" id="btnStreamMode">👁 Stream Mode (H)</button>
+    <button class="tool-btn" id="btnDrawer">⚙ Settings</button>
+  </div>
+  <div class="stage-wrap">
+    <div class="widget-card">
+      <div class="w-header">
+        <span class="w-badge" id="modeBadge">💬 LIVE STREAM POLL</span>
+        <span class="w-meta" id="totalStat">0 Votes</span>
+      </div>
+      <div class="w-title" id="wTitle">What should we play next? Type 1–4 in chat!</div>
+      <div id="viewPoll"></div>
+      <div id="viewHype" style="display:none;">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;">
+          <div style="font-size:2.4rem;font-weight:900;color:var(--accent2);" id="hypePct">0%</div>
+          <div id="hypeCnt" style="font-weight:800;color:var(--muted);">0 / 30 pt</div>
+        </div>
+        <div class="hype-track"><div class="hype-fill" id="hypeFill"></div></div>
+        <div style="display:flex;gap:8px;">
+          <button class="q-btn" id="btnHype1">+1 Hype Chat</button>
+          <button class="q-btn" id="btnHype5">🎁 +5 SuperChat</button>
+        </div>
+      </div>
+      <div id="viewVs" style="display:none;">
+        <div style="display:flex;justify-content:space-between;font-weight:900;font-size:1.15rem;">
+          <span style="color:#fb7185;" id="vsL">Team Cats 50%</span>
+          <span style="color:#38bdf8;" id="vsR">50% Team Dogs</span>
+        </div>
+        <div class="vs-bar-wrap"><div class="vs-left" id="vsLBar"></div><div class="vs-right"></div></div>
+        <div style="display:flex;gap:8px;">
+          <button class="q-btn" id="btnVsL">+1 Left</button>
+          <button class="q-btn" id="btnVsR">+1 Right</button>
+        </div>
+      </div>
+      <div class="w-footer">
+        <span id="liveToast">Waiting for votes (click any row or "Simulate Live Chat")</span>
+        <div>
+          <button class="q-btn" id="btnFinish">🏆 Finish</button>
+          <button class="q-btn" id="btnReset">🔄 Reset</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <aside class="drawer" id="drawer">
+    <h2><span>⚙ StreamVote Settings</span><button class="tool-btn" id="btnCloseDrawer" style="padding:4px 9px;">✕</button></h2>
+    <div class="mode-pills">
+      <button class="mode-pill active" data-mode="poll">📊 Poll</button>
+      <button class="mode-pill " data-mode="hype">🔥 Hype</button>
+      <button class="mode-pill " data-mode="vs">⚔️ VS</button>
+    </div>
+    <div class="field"><label>Design Theme</label><select id="selTheme"></select></div>
+    <div class="field"><label>Question / Heading</label><input type="text" id="inpTitle" /></div>
+    <div class="field"><label>Options (Key,Label per line • Max 4)</label><textarea id="inpItems" style="min-height:92px;"></textarea></div>
+    <div class="field"><label>OneComme Local Port (OneSDK)</label><input type="number" id="inpPort" value="11180" /></div>
+    <button class="btn-save" id="btnSave">💾 Save &amp; Apply</button>
+  </aside>
+  <script>
+    
+class StreamSoundFX {
+  constructor() {
+    this.ctx = null;
+    this.volume = 0.45;
+    this.muted = false;
+  }
+  ensureCtx() {
+    if (this.muted) return null;
+    if (!this.ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) this.ctx = new AC();
+    }
+    if (this.ctx && this.ctx.state === 'suspended') {
+      this.ctx.resume().catch(() => {});
+    }
+    return this.ctx;
+  }
+  tick(pitch = 660) {
+    const ctx = this.ensureCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(pitch, now);
+    osc.frequency.exponentialRampToValueAtTime(pitch * 0.55, now + 0.045);
+    gain.gain.setValueAtTime(this.volume * 0.32, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.055);
+  }
+  click() {
+    this.tick(520);
+  }
+  fanfare() {
+    const ctx = this.ensureCtx();
+    if (!ctx) return;
+    const notes = [523.25, 659.25, 783.99, 1046.5];
+    notes.forEach((freq, i) => {
+      const now = ctx.currentTime + i * 0.085;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = i === notes.length - 1 ? 'sawtooth' : 'triangle';
+      osc.frequency.setValueAtTime(freq, now);
+      const dur = i === notes.length - 1 ? 0.55 : 0.16;
+      gain.gain.setValueAtTime(this.volume * 0.28, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + dur + 0.02);
+    });
+  }
+  chime() {
+    const ctx = this.ensureCtx();
+    if (!ctx) return;
+    [880, 1174.66].forEach((freq, i) => {
+      const now = ctx.currentTime + i * 0.14;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(this.volume * 0.3, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.48);
+    });
+  }
+}
+
+function launchConfetti(canvasEl) {
+  if (!canvasEl) return;
+  const ctx = canvasEl.getContext('2d');
+  canvasEl.width = window.innerWidth;
+  canvasEl.height = window.innerHeight;
+  const colors = ['#fde047', '#ff2a85', '#00f0ff', '#4ade80', '#a78bfa', '#fb923c'];
+  const pieces = Array.from({ length: 85 }, () => ({
+    x: canvasEl.width * (0.2 + Math.random() * 0.6),
+    y: canvasEl.height * 0.32,
+    vx: (Math.random() - 0.5) * 14,
+    vy: -Math.random() * 13 - 4,
+    size: 6 + Math.random() * 7,
+    rot: Math.random() * 360,
+    vr: (Math.random() - 0.5) * 14,
+    color: colors[Math.floor(Math.random() * colors.length)],
+    life: 1.0,
+  }));
+  let frames = 0;
+  function step() {
+    ctx.clearRect(0, 0, canvasEl.width, canvasEl.height);
+    let alive = false;
+    for (const p of pieces) {
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += 0.36;
+      p.rot += p.vr;
+      p.life -= 0.011;
+      if (p.life > 0 && p.y < canvasEl.height + 20) {
+        alive = true;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.life);
+        ctx.translate(p.x, p.y);
+        ctx.rotate((p.rot * Math.PI) / 180);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+        ctx.restore();
+      }
+    }
+    frames++;
+    if (alive && frames < 140) requestAnimationFrame(step);
+    else ctx.clearRect(0, 0, canvasEl.width, canvasEl.height);
+  }
+  requestAnimationFrame(step);
+}
+
+    const IS_PRO = true;
+    const THEMES = {"neon_cyber": {"name": "Neon Cyber", "pro": false, "bg": "rgba(10, 14, 28, 0.90)", "card": "rgba(16, 24, 46, 0.94)", "border": "#00f0ff", "accent": "#ff2a85", "accent2": "#00f0ff", "text": "#f8fafc", "muted": "#94a3b8", "wheel": ["#ff2a85", "#00c2ff", "#8b5cf6", "#10b981", "#f59e0b", "#ec4899", "#3b82f6", "#14b8a6"], "glow": "0 0 24px rgba(0, 240, 255, 0.35)", "font": "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"}, "pastel_girly": {"name": "Pastel Girly", "pro": false, "bg": "rgba(255, 245, 250, 0.94)", "card": "rgba(255, 255, 255, 0.96)", "border": "#ff85b3", "accent": "#ff5c93", "accent2": "#a78bfa", "text": "#4a2c40", "muted": "#9d6b84", "wheel": ["#ff85b3", "#a78bfa", "#60d5fa", "#fbbf24", "#6ee7b7", "#fda4af", "#c4b5fd", "#fdba74"], "glow": "0 8px 24px rgba(255, 133, 179, 0.32)", "font": "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"}, "retro_pixel": {"name": "Retro Pixel", "pro": true, "bg": "rgba(17, 17, 34, 0.94)", "card": "rgba(26, 26, 56, 0.96)", "border": "#facc15", "accent": "#ef4444", "accent2": "#22c55e", "text": "#fefce8", "muted": "#cbd5e1", "wheel": ["#ef4444", "#3b82f6", "#22c55e", "#eab308", "#a855f7", "#f97316", "#06b6d4", "#ec4899"], "glow": "0 0 0 4px #000, 0 8px 0 #000", "font": "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"}, "wafuu_modern": {"name": "Japanese Modern", "pro": true, "bg": "rgba(28, 18, 22, 0.93)", "card": "rgba(42, 24, 30, 0.95)", "border": "#d4af37", "accent": "#c81e3a", "accent2": "#e6b85c", "text": "#fdf6e3", "muted": "#d6bfa9", "wheel": ["#c81e3a", "#1e4e5f", "#d4af37", "#5c3d6e", "#2e6b4e", "#b85c38", "#3b5998", "#9c3d54"], "glow": "0 8px 28px rgba(212, 175, 55, 0.28)", "font": "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"}, "cafe_wood": {"name": "Cafe Natural", "pro": true, "bg": "rgba(250, 243, 232, 0.95)", "card": "rgba(255, 252, 246, 0.97)", "border": "#b07d4f", "accent": "#c06034", "accent2": "#4f8a6e", "text": "#3f2b1d", "muted": "#8a6d56", "wheel": ["#d97742", "#5c9e7d", "#e3b23c", "#7c6b9c", "#c85a53", "#4c86a8", "#9e7b56", "#d48c70"], "glow": "0 8px 22px rgba(176, 125, 79, 0.25)", "font": "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"}, "dark_luxury": {"name": "Dark Luxury", "pro": true, "bg": "rgba(12, 12, 16, 0.94)", "card": "rgba(22, 22, 28, 0.96)", "border": "#f5d061", "accent": "#f5d061", "accent2": "#cbd5e1", "text": "#fafafa", "muted": "#a1a1aa", "wheel": ["#b48a28", "#3f3f46", "#8c6d1f", "#52525b", "#ca9a2e", "#27272a", "#9f7a24", "#71717a"], "glow": "0 0 28px rgba(245, 208, 97, 0.25)", "font": "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"}, "pop_comic": {"name": "Pop Comic", "pro": true, "bg": "rgba(255, 238, 88, 0.95)", "card": "rgba(255, 255, 255, 0.98)", "border": "#111827", "accent": "#ff2e63", "accent2": "#08d9d6", "text": "#111827", "muted": "#4b5563", "wheel": ["#ff2e63", "#08d9d6", "#ffbe0b", "#8338ec", "#3a86ff", "#fb5607", "#06d6a0", "#ef476f"], "glow": "6px 6px 0px #111827", "font": "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"}, "minimal_glass": {"name": "Minimal Glass", "pro": true, "bg": "rgba(15, 23, 42, 0.58)", "card": "rgba(15, 23, 42, 0.72)", "border": "rgba(255, 255, 255, 0.35)", "accent": "#38bdf8", "accent2": "#a78bfa", "text": "#ffffff", "muted": "#cbd5e1", "wheel": ["#38bdf8", "#818cf8", "#34d399", "#fbbf24", "#f472b6", "#fb7185", "#2dd4bf", "#a78bfa"], "glow": "0 8px 32px rgba(0, 0, 0, 0.35)", "font": "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"}};
+    const STORAGE_KEY = 'streamtools_vote_en_v1_demo';
+    const sfx = new StreamSoundFX();
+    let state = {
+      mode: 'poll', theme: 'neon_cyber', title: 'What should we play next? Type 1–4 in chat!',
+      items: IS_PRO ? [
+        { key: '1', label: 'Horror Co-op 👻', votes: 0 },
+        { key: '2', label: 'Viewer Custom Lobby 🎮', votes: 0 },
+        { key: '3', label: 'Karaoke Requests 🎤', votes: 0 },
+        { key: '4', label: 'Just Chatting Q&A 💬', votes: 0 },
+      ] : [
+        { key: '1', label: 'Horror Co-op 👻', votes: 0 },
+        { key: '2', label: 'Viewer Custom Lobby 🎮', votes: 0 },
+      ],
+      hype: 0, hypeGoal: 30, vsLeft: 0, vsRight: 0, port: 11180
+    };
+    let simIv = null, fevered = false;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) Object.assign(state, JSON.parse(raw));
+        if (!THEMES[state.theme]) state.theme = 'neon_cyber';
+        if (!IS_PRO) { state.mode = 'poll'; state.items = state.items.slice(0, 2); }
+      } catch (e) {}
+    }
+    function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {} }
+
+    function applyTheme() {
+      const t = THEMES[state.theme] || THEMES.neon_cyber;
+      const r = document.documentElement.style;
+      r.setProperty('--bg', t.bg); r.setProperty('--card', t.card);
+      r.setProperty('--border', t.border); r.setProperty('--accent', t.accent);
+      r.setProperty('--accent2', t.accent2); r.setProperty('--text', t.text);
+      r.setProperty('--muted', t.muted); r.setProperty('--glow', t.glow);
+    }
+
+    function render() {
+      applyTheme();
+      const pal = (THEMES[state.theme] || THEMES.neon_cyber).wheel;
+      document.getElementById('wTitle').textContent = state.title;
+      document.getElementById('viewPoll').style.display = state.mode === 'poll' ? 'block' : 'none';
+      document.getElementById('viewHype').style.display = state.mode === 'hype' ? 'block' : 'none';
+      document.getElementById('viewVs').style.display = state.mode === 'vs' ? 'block' : 'none';
+      document.querySelectorAll('.mode-pill').forEach(b => b.classList.toggle('active', b.dataset.mode === state.mode));
+
+      if (state.mode === 'poll') {
+        document.getElementById('modeBadge').textContent = '📊 LIVE STREAM POLL';
+        const tot = state.items.reduce((a, b) => a + b.votes, 0);
+        document.getElementById('totalStat').textContent = tot + ' Votes';
+        const box = document.getElementById('viewPoll');
+        box.innerHTML = '';
+        state.items.forEach((it, idx) => {
+          const pct = tot > 0 ? Math.round((it.votes / tot) * 100) : 0;
+          const col = pal[idx % pal.length];
+          const row = document.createElement('div');
+          row.className = 'poll-row';
+          row.innerHTML = `<div class="poll-bar" style="width:${pct}%;background:${col};"></div><div class="poll-content"><div><span class="poll-key" style="background:${col};">${it.key}</span><strong>${it.label}</strong></div><div><strong>${pct}%</strong> <span style="font-size:0.78rem;color:var(--muted);">(${it.votes})</span></div></div>`;
+          row.onclick = () => { it.votes++; sfx.tick(620 + idx * 80); saveState(); render(); };
+          box.appendChild(row);
+        });
+      } else if (state.mode === 'hype') {
+        document.getElementById('modeBadge').textContent = '🔥 STREAM HYPE GAUGE';
+        const pct = Math.min(100, Math.round((state.hype / Math.max(1, state.hypeGoal)) * 100));
+        document.getElementById('totalStat').textContent = state.hype + ' / ' + state.hypeGoal + ' pt';
+        document.getElementById('hypePct').textContent = pct + '%';
+        document.getElementById('hypeCnt').textContent = state.hype + ' / ' + state.hypeGoal + ' pt';
+        document.getElementById('hypeFill').style.width = pct + '%';
+      } else {
+        document.getElementById('modeBadge').textContent = '⚔️ CHAT TUG-OF-WAR';
+        const tot = state.vsLeft + state.vsRight;
+        const lp = tot > 0 ? Math.round((state.vsLeft / tot) * 100) : 50;
+        document.getElementById('totalStat').textContent = tot + ' Votes';
+        document.getElementById('vsL').textContent = `Team Cats ${lp}% (${state.vsLeft})`;
+        document.getElementById('vsR').textContent = `(${state.vsRight}) ${100 - lp}% Team Dogs`;
+        document.getElementById('vsLBar').style.width = lp + '%';
+      }
+    }
+
+    function boostHype(pts, user) {
+      state.hype += pts;
+      sfx.tick(pts > 1 ? 920 : 680);
+      document.getElementById('liveToast').textContent = `💬 ${user}: +${pts}pt HYPE!`;
+      if (state.hype >= state.hypeGoal && !fevered) { fevered = true; sfx.fanfare(); launchConfetti(document.getElementById('confettiCanvas')); }
+      saveState(); render();
+    }
+
+    loadState();
+    const selTheme = document.getElementById('selTheme');
+    selTheme.innerHTML = Object.entries(THEMES).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join('');
+    selTheme.value = state.theme;
+    document.getElementById('inpTitle').value = state.title;
+    document.getElementById('inpItems').value = state.items.map(i => `${i.key},${i.label}`).join('\n');
+    document.getElementById('inpPort').value = state.port;
+
+    document.querySelectorAll('.mode-pill').forEach(b => {
+      b.onclick = () => {
+        const m = b.dataset.mode;
+        if (!IS_PRO && m !== 'poll') { alert('Hype Gauge & VS Battle are included in PRO ($12)!'); return; }
+        state.mode = m; saveState(); render();
+      };
+    });
+    document.getElementById('btnSimulate').onclick = () => {
+      if (simIv) clearInterval(simIv);
+      const users = ['Alex', 'Maya', 'Kai', 'Luna', 'Noah', 'Chloe', 'Leo', 'Zoe'];
+      let step = 0;
+      if (window.boothTrack) window.boothTrack('play', 'en-vote-sim-' + state.mode);
+      simIv = setInterval(() => {
+        const u = users[step % users.length];
+        if (state.mode === 'poll') {
+          const p = state.items[Math.floor(Math.random() * state.items.length)];
+          p.votes++; sfx.tick(600);
+          document.getElementById('liveToast').textContent = `💬 ${u}: voted "${p.key}"!`;
+          saveState(); render();
+        } else if (state.mode === 'hype') {
+          boostHype(step === 7 ? 5 : 2, u);
+        } else {
+          if (Math.random() < 0.55) state.vsLeft++; else state.vsRight++;
+          sfx.tick(650); document.getElementById('liveToast').textContent = `💬 ${u}: boosted team!`;
+          saveState(); render();
+        }
+        if (++step >= 10) clearInterval(simIv);
+      }, 240);
+    };
+    document.getElementById('btnHype1').onclick = () => boostHype(1, 'Manual');
+    document.getElementById('btnHype5').onclick = () => boostHype(5, 'SuperChat');
+    document.getElementById('btnVsL').onclick = () => { state.vsLeft++; sfx.tick(580); saveState(); render(); };
+    document.getElementById('btnVsR').onclick = () => { state.vsRight++; sfx.tick(760); saveState(); render(); };
+    document.getElementById('btnFinish').onclick = () => { sfx.fanfare(); launchConfetti(document.getElementById('confettiCanvas')); document.getElementById('liveToast').textContent = '🏆 Poll Closed — Final Results Locked!'; };
+    document.getElementById('btnReset').onclick = () => { state.items.forEach(i => i.votes = 0); state.hype = 0; state.vsLeft = 0; state.vsRight = 0; fevered = false; saveState(); render(); };
+    document.getElementById('btnSave').onclick = () => {
+      state.theme = selTheme.value;
+      state.title = document.getElementById('inpTitle').value.trim() || state.title;
+      const lines = document.getElementById('inpItems').value.split('\n').map(s => s.trim()).filter(Boolean).slice(0, IS_PRO ? 4 : 2);
+      if (lines.length >= 2) state.items = lines.map((l, idx) => { const p = l.split(','); return { key: (p[0] || String(idx + 1)).trim(), label: (p[1] || 'Option').trim(), votes: 0 }; });
+      state.port = Number(document.getElementById('inpPort').value) || 11180;
+      saveState(); render(); sfx.click();
+    };
+    document.getElementById('btnDrawer').onclick = () => { const o = document.getElementById('drawer').classList.toggle('open'); document.body.classList.toggle('drawer-open', o); };
+    document.getElementById('btnCloseDrawer').onclick = () => { document.getElementById('drawer').classList.remove('open'); document.body.classList.remove('drawer-open'); };
+    document.getElementById('btnStreamMode').onclick = () => { document.body.classList.toggle('stream-mode'); document.getElementById('drawer').classList.remove('open'); document.body.classList.remove('drawer-open'); };
+    window.addEventListener('keydown', e => {
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+      if (e.key === 'h' || e.key === 'H') document.body.classList.toggle('stream-mode');
+    });
+    render();
+  </script>
+  
+<script>
+(function() {
+  if (window.location.hostname !== 'studyhelperproject.github.io') return;
+  window.boothTrack = function(evType, label) {
+    try {
+      const uid = 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+        const r = Math.random() * 16 | 0;
+        return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
+      });
+      const payload = {
+        memory: {}, timings: {}, firstPaint: 0, firstContentfulPaint: 0,
+        startTime: Math.ceil(performance.timeOrigin + performance.now()),
+        pageloadId: uid, eventType: 1, nt: 'routing-apis', ntapi: 1,
+        location: 'https://studyhelperproject.github.io/trend-minigames/ev/' + evType + '/' + (label || 'en-demo-vote'),
+        referrer: window.location.origin + window.location.pathname,
+        versions: { fl: '', js: '2026.10.1', timings: 1 },
+        siteToken: '0ec3287332604ee58676804a94371bdb'
+      };
+      if (navigator.sendBeacon) {
+        payload.st = 1;
+        navigator.sendBeacon('https://cloudflareinsights.com/cdn-cgi/rum', new Blob([JSON.stringify(payload)], { type: 'application/json' }));
+      } else {
+        payload.st = 2;
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', 'https://cloudflareinsights.com/cdn-cgi/rum', true);
+        xhr.setRequestHeader('content-type', 'application/json');
+        xhr.send(JSON.stringify(payload));
+      }
+    } catch (e) {}
+  };
+})();
+</script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "0ec3287332604ee58676804a94371bdb"}'></script><!-- End Cloudflare Web Analytics -->
+
+</body>
+</html>

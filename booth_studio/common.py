@@ -289,9 +289,89 @@ def cf_demo_tracking_js(demo_slug: str) -> str:
 """
 
 
+THEME_EN_NAMES = {
+    "neon_cyber": "Neon Cyber",
+    "pastel_girly": "Pastel Girly",
+    "retro_pixel": "Retro Pixel",
+    "wafuu_modern": "Japanese Modern",
+    "cafe_wood": "Cafe Natural",
+    "dark_luxury": "Dark Luxury",
+    "pop_comic": "Pop Comic",
+    "minimal_glass": "Minimal Glass",
+}
+
+
 def get_themes_json(is_pro: bool) -> str:
     filtered = {k: v for k, v in THEMES.items() if is_pro or not v["pro"]}
     return json.dumps(filtered, ensure_ascii=False)
+
+
+def get_themes_json_en(is_pro: bool) -> str:
+    filtered = {}
+    for k, v in THEMES.items():
+        if is_pro or not v["pro"]:
+            item = dict(v)
+            item["name"] = THEME_EN_NAMES.get(k, v["name"])
+            item["font"] = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+            filtered[k] = item
+    return json.dumps(filtered, ensure_ascii=False)
+
+
+def build_offline_guide_html_en(product_title: str, edition_label: str, filename_main: str, extra_tips: list) -> str:
+    tips_li = "".join(f"<li>{t}</li>" for t in extra_tips)
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Setup Guide | {product_title} ({edition_label})</title>
+  <style>
+    body {{ font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background:#0f172a; color:#f8fafc; margin:0; padding:32px 16px; line-height:1.7; }}
+    .box {{ max-width:780px; margin:0 auto; background:#1e293b; border:1px solid #38bdf8; border-radius:16px; padding:28px; }}
+    h1 {{ font-size:1.5rem; color:#fde047; margin-top:0; }}
+    h2 {{ font-size:1.1rem; color:#38bdf8; margin-top:24px; border-left:4px solid #fde047; padding-left:10px; }}
+    code {{ background:#090d16; color:#4ade80; padding:2px 8px; border-radius:6px; font-weight:700; }}
+    ol, ul {{ padding-left:22px; }}
+    li {{ margin-bottom:8px; }}
+    .note {{ background:rgba(250,204,21,0.12); border:1px solid #fde047; border-radius:10px; padding:12px 14px; font-size:0.9rem; margin-top:16px; }}
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h1>📘 {product_title} ({edition_label}) — 30-Second Setup Guide</h1>
+    <p>This overlay is a <strong>100% offline, zero-install HTML5 widget</strong>. Load it directly into an OBS Studio Browser Source for native alpha transparency and zero lag.</p>
+
+    <h2>Step 1. Add to OBS Studio (30 Seconds)</h2>
+    <ol>
+      <li>Extract the downloaded ZIP folder anywhere on your Windows or Mac computer.</li>
+      <li>In OBS Studio, click <strong>+</strong> under Sources and choose <strong>Browser</strong>.</li>
+      <li>Check <strong>Local file</strong> and select <code>{filename_main}</code>.</li>
+      <li>Set Width to <code>1280</code> and Height to <code>720</code> (or your preferred size), then click OK.</li>
+      <li><em>Tip:</em> If transparent glow colors look slightly dark in OBS, right-click the Browser Source → <strong>Blending Mode → SRGB Off</strong>.</li>
+    </ol>
+
+    <h2>Step 2. Control Live During Your Stream (Interact Window)</h2>
+    <ol>
+      <li>Right-click the Browser Source in OBS and click <strong>Interact</strong>.</li>
+      <li>Use the top-right <strong>⚙ Settings</strong> button to switch themes, customize labels, or toggle sound effects.</li>
+      <li>Enable <strong>Stream Mode (H)</strong> to fade out toolbar buttons while live (hover near the top-right corner anytime to restore them).</li>
+    </ol>
+
+    <h2>Step 3. Pro Tips &amp; Shortcuts</h2>
+    <ul>
+      {tips_li}
+    </ul>
+
+    <div class="note">
+      <strong>✅ License &amp; Commercial Streaming Rights</strong><br />
+      • Permitted for monetized YouTube, Twitch, Kick, and VTuber agency streams and recorded VODs with zero extra fees.<br />
+      • Settings, queues, and counts auto-save inside your OBS Browser Source localStorage.<br />
+      • Redistribution, resale, or claiming authorship of the source HTML files is prohibited.
+    </div>
+  </div>
+</body>
+</html>
+"""
 
 
 def build_offline_guide_html(product_title: str, edition_label: str, filename_main: str, extra_tips: list) -> str:

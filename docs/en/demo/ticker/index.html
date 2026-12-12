@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StreamTicker &amp; RuleBoard LIVE DEMO (Pack Bonus) — OBS Overlay</title>
+  <style>
+    :root {
+      --bg: rgba(10, 14, 28, 0.90); --card: rgba(16, 24, 46, 0.94); --border: #00f0ff;
+      --accent: #ff2a85; --accent2: #00f0ff; --text: #f8fafc; --muted: #94a3b8;
+      --glow: 0 0 24px rgba(0, 240, 255, 0.35);
+      --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; font-family: var(--font); color: var(--text); background: radial-gradient(circle at 20% 15%, #1e293b 0%, #090d16 70%); }
+    .demo-bar {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 85; display: flex; justify-content: space-between;
+      align-items: center; flex-wrap: wrap; gap: 8px; padding: 8px 16px; background: rgba(6, 9, 17, 0.95);
+      border-bottom: 2px solid #fde047; font-size: 0.8rem;
+    }
+    .demo-actions { display: flex; gap: 8px; }
+    .demo-btn { text-decoration: none; color: #e2e8f0; background: #1e293b; border: 1px solid #475569; padding: 5px 12px; border-radius: 999px; font-weight: 800; font-size: 0.76rem; }
+    .demo-btn.primary { background: linear-gradient(90deg, #facc15, #f97316); color: #090d16; border: none; }
+    .toolbar { position: fixed; top: 52px; right: 12px; z-index: 80; display: flex; gap: 6px; transition: opacity 0.25s; }
+    body.stream-mode .toolbar { opacity: 0.08; }
+    body.stream-mode .toolbar:hover { opacity: 1; }
+    .tool-btn { background: rgba(15, 23, 42, 0.92); color: #f8fafc; border: 1.5px solid var(--border); border-radius: 10px; padding: 6px 12px; font-size: 0.78rem; font-weight: 800; cursor: pointer; }
+
+    .board {
+      position: fixed; top: 86px; left: 26px; width: min(460px, 88vw);
+      background: var(--bg); border: 3px solid var(--border); border-radius: 20px; padding: 18px 22px; box-shadow: var(--glow);
+    }
+    .rb-badge { display: inline-block; background: var(--accent); color: #fff; font-size: 0.74rem; font-weight: 900; padding: 3px 11px; border-radius: 999px; margin-bottom: 8px; }
+    .rb-title { font-size: 1.25rem; font-weight: 900; margin-bottom: 6px; }
+    .rb-body { font-size: 0.92rem; color: var(--muted); line-height: 1.5; }
+
+    .ticker-bar {
+      position: fixed; bottom: 18px; left: 20px; right: 20px; height: 48px;
+      background: var(--bg); border: 2px solid var(--border); border-radius: 14px;
+      display: flex; align-items: center; overflow: hidden; box-shadow: var(--glow);
+    }
+    .tk-pill { background: var(--accent); color: #fff; font-weight: 900; font-size: 0.8rem; padding: 0 16px; height: 100%; display: flex; align-items: center; flex-shrink: 0; }
+    .tk-wrap { flex: 1; overflow: hidden; white-space: nowrap; }
+    .tk-track { display: inline-block; padding-left: 100%; font-weight: 800; font-size: 0.95rem; animation: scrollTk 22s linear infinite; }
+    @keyframes scrollTk { 0% { transform: translateX(0); } 100% { transform: translateX(-100%); } }
+
+    .drawer {
+      position: fixed; top: 44px; right: 0; bottom: 0; width: 360px; max-width: 92vw;
+      background: rgba(9, 13, 24, 0.97); border-left: 2px solid var(--border); padding: 18px 16px 32px; overflow-y: auto; z-index: 75;
+      transform: translateX(105%); transition: transform 0.25s ease; color: #f8fafc;
+    }
+    .drawer.open { transform: translateX(0); }
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 0.76rem; color: #cbd5e1; font-weight: 800; margin-bottom: 4px; }
+    .field input, .field select, .field textarea { width: 100%; background: #0f172a; color: #fff; border: 1px solid #334155; border-radius: 8px; padding: 7px 9px; font-size: 0.84rem; }
+    .btn-save { width: 100%; padding: 9px; border-radius: 10px; border: none; font-weight: 900; background: linear-gradient(90deg, #10b981, #06b6d4); color: #052e16; cursor: pointer; }
+  </style>
+</head>
+<body>
+  
+  <div class="demo-bar">
+    <span>📢 <strong>StreamTicker &amp; RuleBoard PRO Live Demo</strong> — Auto-sliding Welcome/Rule Card + Breaking News Bottom Marquee!</span>
+    <div class="demo-actions">
+      <a href="../../index.html" class="demo-btn">← All Widgets</a>
+      <a href="https://buy.stripe.com/00waEX8Ia36d2Bodb9ew803" target="_blank" rel="noopener noreferrer" onclick="if(window.boothTrack)window.boothTrack('stripe-click','en-demo-ticker')" class="demo-btn primary">👑 Buy All-In-One Pack ($19) &raquo;</a>
+    </div>
+  </div>
+  <div class="toolbar">
+    <button class="tool-btn" id="btnStreamMode">👁 Stream Mode (H)</button>
+    <button class="tool-btn" id="btnDrawer">⚙ Settings</button>
+  </div>
+  <div class="board" id="boardEl">
+    <span class="rb-badge" id="rbBadge">📌 INFO 1/3</span>
+    <div class="rb-title" id="rbTitle">Welcome to the Stream!</div>
+    <div class="rb-body" id="rbBody">Say hi in chat! Follow &amp; drop a like if you're enjoying the stream.</div>
+  </div>
+  <div class="ticker-bar" id="tickerEl">
+    <div class="tk-pill">LIVE INFO</div>
+    <div class="tk-wrap"><div class="tk-track" id="tkTrack"></div></div>
+  </div>
+  <aside class="drawer" id="drawer">
+    <h2 style="font-size:1.05rem;color:#fde047;margin-bottom:12px;display:flex;justify-content:space-between;"><span>⚙ Ticker Settings</span><button class="tool-btn" id="btnCloseDrawer" style="padding:4px 9px;">✕</button></h2>
+    <div class="field"><label>Theme</label><select id="selTheme"></select></div>
+    <div class="field"><label>Layout</label><select id="selLayout"><option value="both">Card + Bottom Ticker</option><option value="board">Card Only</option><option value="ticker">Ticker Only</option></select></div>
+    <div class="field"><label>Rule Cards (Title | Body, 1 per line)</label><textarea id="txtSlides" style="min-height:110px;"></textarea></div>
+    <div class="field"><label>Bottom Marquee Text</label><textarea id="txtTicker" style="min-height:66px;"></textarea></div>
+    <button class="btn-save" id="btnSave">💾 Save &amp; Apply</button>
+  </aside>
+  <script>
+    const THEMES = {"neon_cyber": {"name": "Neon Cyber", "pro": false, "bg": "rgba(10, 14, 28, 0.90)", "card": "rgba(16, 24, 46, 0.94)", "border": "#00f0ff", "accent": "#ff2a85", "accent2": "#00f0ff", "text": "#f8fafc", "muted": "#94a3b8", "wheel": ["#ff2a85", "#00c2ff", "#8b5cf6", "#10b981", "#f59e0b", "#ec4899", "#3b82f6", "#14b8a6"], "glow": "0 0 24px rgba(0, 240, 255, 0.35)", "font": "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"}, "pastel_girly": {"name": "Pastel Girly", "pro": false, "bg": "rgba(255, 245, 250, 0.94)", "card": "rgba(255, 255, 255, 0.96)", "border": "#ff85b3", "accent": "#ff5c93", "accent2": "#a78bfa", "text": "#4a2c40", "muted": "#9d6b84", "wheel": ["#ff85b3", "#a78bfa", "#60d5fa", "#fbbf24", "#6ee7b7", "#fda4af", "#c4b5fd", "#fdba74"], "glow": "0 8px 24px rgba(255, 133, 179, 0.32)", "font": "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"}, "retro_pixel": {"name": "Retro Pixel", "pro": true, "bg": "rgba(17, 17, 34, 0.94)", "card": "rgba(26, 26, 56, 0.96)", "border": "#facc15", "accent": "#ef4444", "accent2": "#22c55e", "text": "#fefce8", "muted": "#cbd5e1", "wheel": ["#ef4444", "#3b82f6", "#22c55e", "#eab308", "#a855f7", "#f97316", "#06b6d4", "#ec4899"], "glow": "0 0 0 4px #000, 0 8px 0 #000", "font": "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"}, "wafuu_modern": {"name": "Japanese Modern", "pro": true, "bg": "rgba(28, 18, 22, 0.93)", "card": "rgba(42, 24, 30, 0.95)", "border": "#d4af37", "accent": "#c81e3a", "accent2": "#e6b85c", "text": "#fdf6e3", "muted": "#d6bfa9", "wheel": ["#c81e3a", "#1e4e5f", "#d4af37", "#5c3d6e", "#2e6b4e", "#b85c38", "#3b5998", "#9c3d54"], "glow": "0 8px 28px rgba(212, 175, 55, 0.28)", "font": "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"}, "cafe_wood": {"name": "Cafe Natural", "pro": true, "bg": "rgba(250, 243, 232, 0.95)", "card": "rgba(255, 252, 246, 0.97)", "border": "#b07d4f", "accent": "#c06034", "accent2": "#4f8a6e", "text": "#3f2b1d", "muted": "#8a6d56", "wheel": ["#d97742", "#5c9e7d", "#e3b23c", "#7c6b9c", "#c85a53", "#4c86a8", "#9e7b56", "#d48c70"], "glow": "0 8px 22px rgba(176, 125, 79, 0.25)", "font": "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"}, "dark_luxury": {"name": "Dark Luxury", "pro": true, "bg": "rgba(12, 12, 16, 0.94)", "card": "rgba(22, 22, 28, 0.96)", "border": "#f5d061", "accent": "#f5d061", "accent2": "#cbd5e1", "text": "#fafafa", "muted": "#a1a1aa", "wheel": ["#b48a28", "#3f3f46", "#8c6d1f", "#52525b", "#ca9a2e", "#27272a", "#9f7a24", "#71717a"], "glow": "0 0 28px rgba(245, 208, 97, 0.25)", "font": "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"}, "pop_comic": {"name": "Pop Comic", "pro": true, "bg": "rgba(255, 238, 88, 0.95)", "card": "rgba(255, 255, 255, 0.98)", "border": "#111827", "accent": "#ff2e63", "accent2": "#08d9d6", "text": "#111827", "muted": "#4b5563", "wheel": ["#ff2e63", "#08d9d6", "#ffbe0b", "#8338ec", "#3a86ff", "#fb5607", "#06d6a0", "#ef476f"], "glow": "6px 6px 0px #111827", "font": "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"}, "minimal_glass": {"name": "Minimal Glass", "pro": true, "bg": "rgba(15, 23, 42, 0.58)", "card": "rgba(15, 23, 42, 0.72)", "border": "rgba(255, 255, 255, 0.35)", "accent": "#38bdf8", "accent2": "#a78bfa", "text": "#ffffff", "muted": "#cbd5e1", "wheel": ["#38bdf8", "#818cf8", "#34d399", "#fbbf24", "#f472b6", "#fb7185", "#2dd4bf", "#a78bfa"], "glow": "0 8px 32px rgba(0, 0, 0, 0.35)", "font": "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"}};
+    const STORAGE_KEY = 'streamtools_ticker_en_v1_demo';
+    let state = {
+      theme: 'neon_cyber', layout: 'both',
+      slides: '🎉 Welcome In! | Say hi in chat! Drop a follow or like to support the stream!\n📌 Stream Rules | Be respectful, no spoilers or backseating unless asked!\n📣 Discord & Clips | Join our community Discord and share your favorite clips!',
+      ticker: '🔥 Welcome to the stream! Follow & subscribe to join viewer games  ★  New subathon wheel triggers every 5 subs!  ★  Be kind in chat and have fun!'
+    };
+    let idx = 0, iv = null;
+    try { const raw = localStorage.getItem(STORAGE_KEY); if (raw) Object.assign(state, JSON.parse(raw)); } catch (e) {}
+    if (!THEMES[state.theme]) state.theme = 'neon_cyber';
+
+    function applyAll() {
+      const t = THEMES[state.theme] || THEMES.neon_cyber;
+      const r = document.documentElement.style;
+      r.setProperty('--bg', t.bg); r.setProperty('--card', t.card); r.setProperty('--border', t.border);
+      r.setProperty('--accent', t.accent); r.setProperty('--accent2', t.accent2); r.setProperty('--text', t.text);
+      r.setProperty('--muted', t.muted); r.setProperty('--glow', t.glow);
+      document.getElementById('boardEl').style.display = state.layout === 'ticker' ? 'none' : 'block';
+      document.getElementById('tickerEl').style.display = state.layout === 'board' ? 'none' : 'flex';
+      document.getElementById('tkTrack').textContent = state.ticker;
+      const list = state.slides.split(/\r?\n/).map(s => s.trim()).filter(Boolean).map(s => {
+        const p = s.split('|'); return { title: (p[0] || 'INFO').trim(), body: (p.slice(1).join('|') || p[0]).trim() };
+      });
+      clearInterval(iv);
+      function show() {
+        if (!list.length) return;
+        const cur = list[idx % list.length];
+        document.getElementById('rbBadge').textContent = `📌 INFO ${(idx % list.length) + 1}/${list.length}`;
+        document.getElementById('rbTitle').textContent = cur.title;
+        document.getElementById('rbBody').textContent = cur.body;
+        idx++;
+      }
+      show();
+      iv = setInterval(show, 6500);
+    }
+
+    const selTheme = document.getElementById('selTheme');
+    selTheme.innerHTML = Object.entries(THEMES).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join('');
+    selTheme.value = state.theme;
+    document.getElementById('selLayout').value = state.layout;
+    document.getElementById('txtSlides').value = state.slides;
+    document.getElementById('txtTicker').value = state.ticker;
+    document.getElementById('btnSave').onclick = () => {
+      state.theme = selTheme.value; state.layout = document.getElementById('selLayout').value;
+      state.slides = document.getElementById('txtSlides').value; state.ticker = document.getElementById('txtTicker').value;
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+      applyAll();
+      if (window.boothTrack) window.boothTrack('play', 'en-ticker-apply');
+    };
+    document.getElementById('btnDrawer').onclick = () => document.getElementById('drawer').classList.toggle('open');
+    document.getElementById('btnCloseDrawer').onclick = () => document.getElementById('drawer').classList.remove('open');
+    document.getElementById('btnStreamMode').onclick = () => document.body.classList.toggle('stream-mode');
+    window.addEventListener('keydown', e => {
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+      if (e.key === 'h' || e.key === 'H') document.body.classList.toggle('stream-mode');
+    });
+    applyAll();
+  </script>
+  
+<script>
+(function() {
+  if (window.location.hostname !== 'studyhelperproject.github.io') return;
+  window.boothTrack = function(evType, label) {
+    try {
+      const uid = 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+        const r = Math.random() * 16 | 0;
+        return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
+      });
+      const payload = {
+        memory: {}, timings: {}, firstPaint: 0, firstContentfulPaint: 0,
+        startTime: Math.ceil(performance.timeOrigin + performance.now()),
+        pageloadId: uid, eventType: 1, nt: 'routing-apis', ntapi: 1,
+        location: 'https://studyhelperproject.github.io/trend-minigames/ev/' + evType + '/' + (label || 'en-demo-ticker'),
+        referrer: window.location.origin + window.location.pathname,
+        versions: { fl: '', js: '2026.10.1', timings: 1 },
+        siteToken: '0ec3287332604ee58676804a94371bdb'
+      };
+      if (navigator.sendBeacon) {
+        payload.st = 1;
+        navigator.sendBeacon('https://cloudflareinsights.com/cdn-cgi/rum', new Blob([JSON.stringify(payload)], { type: 'application/json' }));
+      } else {
+        payload.st = 2;
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', 'https://cloudflareinsights.com/cdn-cgi/rum', true);
+        xhr.setRequestHeader('content-type', 'application/json');
+        xhr.send(JSON.stringify(payload));
+      }
+    } catch (e) {}
+  };
+})();
+</script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "0ec3287332604ee58676804a94371bdb"}'></script><!-- End Cloudflare Web Analytics -->
+
+</body>
+</html>

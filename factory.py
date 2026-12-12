@@ -1590,6 +1590,14 @@ def build_all() -> dict:
         (f"{SITE_BASE_URL}/obs-guides/onecomme-obs-poll/", "1.0"),
         (f"{SITE_BASE_URL}/en/", "1.0"),
         (f"{SITE_BASE_URL}/en/obs-setup-guide/", "0.9"),
+        (f"{SITE_BASE_URL}/en/obs-wheel-overlay/", "1.0"),
+        (f"{SITE_BASE_URL}/en/obs-death-counter/", "1.0"),
+        (f"{SITE_BASE_URL}/en/obs-viewer-queue/", "1.0"),
+        (f"{SITE_BASE_URL}/en/obs-live-poll-overlay/", "1.0"),
+        (f"{SITE_BASE_URL}/en/demo/wheel/", "0.9"),
+        (f"{SITE_BASE_URL}/en/demo/counter/", "0.9"),
+        (f"{SITE_BASE_URL}/en/demo/vote/", "0.9"),
+        (f"{SITE_BASE_URL}/en/demo/ticker/", "0.9"),
     ]
     sitemap_urls.extend(booth_demo_urls)
 

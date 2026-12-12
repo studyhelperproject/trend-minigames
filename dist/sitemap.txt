@@ -38,3 +38,11 @@ https://studyhelperproject.github.io/trend-minigames/obs-guides/obs-participatio
 https://studyhelperproject.github.io/trend-minigames/obs-guides/onecomme-obs-poll/
 https://studyhelperproject.github.io/trend-minigames/en/
 https://studyhelperproject.github.io/trend-minigames/en/obs-setup-guide/
+https://studyhelperproject.github.io/trend-minigames/en/obs-wheel-overlay/
+https://studyhelperproject.github.io/trend-minigames/en/obs-death-counter/
+https://studyhelperproject.github.io/trend-minigames/en/obs-viewer-queue/
+https://studyhelperproject.github.io/trend-minigames/en/obs-live-poll-overlay/
+https://studyhelperproject.github.io/trend-minigames/en/demo/wheel/
+https://studyhelperproject.github.io/trend-minigames/en/demo/counter/
+https://studyhelperproject.github.io/trend-minigames/en/demo/vote/
+https://studyhelperproject.github.io/trend-minigames/en/demo/ticker/

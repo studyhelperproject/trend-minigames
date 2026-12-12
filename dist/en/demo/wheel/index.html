@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StreamWheel LIVE DEMO (Full PRO) — OBS Transparent Wheel Overlay</title>
+  <style>
+    :root {
+      --bg: rgba(10, 14, 28, 0.90);
+      --card: rgba(16, 24, 46, 0.94);
+      --border: #00f0ff;
+      --accent: #ff2a85;
+      --accent2: #00f0ff;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --glow: 0 0 24px rgba(0, 240, 255, 0.35);
+      --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      font-family: var(--font); color: var(--text);
+      background: radial-gradient(circle at 20% 15%, #1e293b 0%, #090d16 70%); user-select: none;
+    }
+    canvas#confettiCanvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 90; }
+    .demo-bar {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 85;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+      padding: 8px 16px; background: rgba(6, 9, 17, 0.95);
+      border-bottom: 2px solid #fde047; font-size: 0.8rem;
+    }
+    .demo-actions { display: flex; gap: 8px; }
+    .demo-btn {
+      text-decoration: none; color: #e2e8f0; background: #1e293b; border: 1px solid #475569;
+      padding: 5px 12px; border-radius: 999px; font-weight: 800; font-size: 0.76rem;
+    }
+    .demo-btn.primary { background: linear-gradient(90deg, #facc15, #f97316); color: #090d16; border: none; }
+    .free-pill {
+      position: fixed; bottom: 8px; left: 10px; z-index: 40;
+      background: rgba(15,23,42,0.88); border: 1px solid rgba(250,204,21,0.5);
+      border-radius: 999px; padding: 4px 12px; font-size: 0.72rem; display: flex; gap: 8px;
+    }
+    .free-pill a { color: #fde047; font-weight: 800; text-decoration: none; }
+    body.stream-mode .free-pill { opacity: 0; pointer-events: none; }
+
+    .toolbar {
+      position: fixed; top: 52px; right: 12px; z-index: 80;
+      display: flex; gap: 6px; transition: opacity 0.25s, right 0.25s ease;
+    }
+    body.drawer-open .toolbar { right: 396px; }
+    body.stream-mode .toolbar { opacity: 0.08; }
+    body.stream-mode .toolbar:hover { opacity: 1; }
+    .tool-btn {
+      background: rgba(15, 23, 42, 0.92); color: #f8fafc; border: 1.5px solid var(--border);
+      border-radius: 10px; padding: 6px 12px; font-size: 0.78rem; font-weight: 800; cursor: pointer;
+    }
+    .stage-wrap {
+      width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;
+      padding: 66px 20px 18px; transition: padding-right 0.25s ease;
+    }
+    body.drawer-open .stage-wrap { padding-right: 396px; }
+    .widget-box {
+      width: min(560px, 100%); background: var(--bg); border: 3px solid var(--border);
+      border-radius: 24px; padding: 20px 22px; box-shadow: var(--glow), 0 18px 46px rgba(0,0,0,0.55);
+      text-align: center; position: relative;
+    }
+    .w-title { font-size: 1.38rem; font-weight: 900; margin-bottom: 14px; color: var(--text); }
+
+    .wheel-area { position: relative; width: 340px; height: 340px; margin: 0 auto 14px; max-width: 72vw; max-height: 72vw; }
+    canvas#wheelCanvas { width: 100%; height: 100%; display: block; }
+    .pointer {
+      position: absolute; top: -12px; left: 50%; transform: translateX(-50%);
+      width: 0; height: 0; border-left: 16px solid transparent; border-right: 16px solid transparent;
+      border-top: 30px solid var(--accent); filter: drop-shadow(0 2px 6px rgba(0,0,0,0.7));
+      transition: transform 0.05s;
+    }
+    .pointer.kick { transform: translateX(-50%) rotate(-10deg); }
+
+    .slot-box, .gacha-box {
+      display: none; min-height: 220px; border-radius: 18px; background: var(--card);
+      border: 2px solid var(--accent2); padding: 28px 18px; margin-bottom: 14px;
+      flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+    }
+    .slot-text {
+      font-size: 1.85rem; font-weight: 900; color: #fde047; padding: 14px 20px;
+      background: rgba(0,0,0,0.45); border: 2px solid var(--accent); border-radius: 14px; width: 100%;
+    }
+    .gacha-orb {
+      width: 112px; height: 112px; border-radius: 50%; cursor: pointer;
+      background: radial-gradient(circle at 32% 30%, #fff 0%, var(--accent) 45%, var(--accent2) 100%);
+      border: 4px solid #fde047; box-shadow: 0 0 28px var(--accent);
+      display: flex; align-items: center; justify-content: center; font-size: 2.2rem;
+    }
+    .gacha-orb.shaking { animation: gShake 0.16s infinite alternate; }
+    @keyframes gShake { from { transform: translate(-4px, -2px) rotate(-6deg); } to { transform: translate(4px, 2px) rotate(6deg); } }
+
+    .spin-btn {
+      background: linear-gradient(90deg, var(--accent), var(--accent2)); color: #fff;
+      border: none; border-radius: 14px; padding: 12px 30px; font-size: 1.05rem; font-weight: 900;
+      cursor: pointer; box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+    }
+    .spin-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .hint-key { font-size: 0.76rem; color: var(--muted); margin-top: 8px; }
+    body.stream-mode .spin-btn, body.stream-mode .hint-key { opacity: 0.12; }
+
+    .winner-overlay {
+      display: none; position: absolute; inset: 14px; border-radius: 20px; z-index: 30;
+      background: rgba(9, 13, 24, 0.94); border: 3px solid #fde047;
+      flex-direction: column; align-items: center; justify-content: center; padding: 20px; gap: 12px;
+    }
+    .winner-overlay.show { display: flex; }
+    .win-tag { background: #ec4899; color: #fff; font-size: 0.8rem; font-weight: 900; padding: 4px 14px; border-radius: 999px; }
+    .win-name { font-size: 1.85rem; font-weight: 900; color: #fde047; word-break: break-word; }
+
+    .drawer {
+      position: fixed; top: 44px; right: 0; bottom: 0; width: 380px; max-width: 94vw;
+      background: rgba(9, 13, 24, 0.97); border-left: 2px solid var(--border);
+      padding: 18px 16px 32px; overflow-y: auto; z-index: 75;
+      transform: translateX(105%); transition: transform 0.25s ease; color: #f8fafc;
+    }
+    .drawer.open { transform: translateX(0); }
+    .drawer h2 { font-size: 1.05rem; color: #fde047; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 0.76rem; color: #cbd5e1; font-weight: 800; margin-bottom: 4px; }
+    .field input[type="text"], .field select, .field textarea {
+      width: 100%; background: #0f172a; color: #fff; border: 1px solid #334155;
+      border-radius: 8px; padding: 7px 9px; font-size: 0.84rem; font-family: inherit;
+    }
+    .field textarea { min-height: 112px; resize: vertical; line-height: 1.45; }
+    .check-row { display: flex; align-items: center; gap: 8px; font-size: 0.8rem; margin: 8px 0; }
+    .btn-save, .btn-sub {
+      width: 100%; padding: 9px; border-radius: 10px; border: none; font-weight: 900; cursor: pointer; margin-top: 6px;
+    }
+    .btn-save { background: linear-gradient(90deg, #10b981, #06b6d4); color: #052e16; }
+    .btn-sub { background: #1e293b; color: #e2e8f0; border: 1px solid #475569; }
+    .upsell-box {
+      background: rgba(250,204,21,0.1); border: 1px solid #fde047; border-radius: 10px;
+      padding: 10px 12px; font-size: 0.78rem; color: #e2e8f0; line-height: 1.5; margin-top: 8px;
+    }
+    @media (max-width: 900px) {
+      body.drawer-open .stage-wrap, body.drawer-open .toolbar { padding-right: 20px; right: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="confettiCanvas"></canvas>
+  
+  <div class="demo-bar">
+    <span>🎡 <strong>StreamWheel PRO Live Demo</strong> — Test Spinning Wheel, Slot Machine &amp; Gacha modes across 8 OBS themes!</span>
+    <div class="demo-actions">
+      <a href="../../index.html" class="demo-btn">← All Widgets</a>
+      <a href="https://buy.stripe.com/00w9AT2jM8qx4Jw2wvew800" target="_blank" rel="noopener noreferrer" onclick="if(window.boothTrack)window.boothTrack('stripe-click','en-demo-wheel')" class="demo-btn primary">💳 Buy PRO ($9) &raquo;</a>
+    </div>
+  </div>
+  <div class="toolbar">
+    <button class="tool-btn" id="btnStreamMode">👁 Stream Mode (H)</button>
+    <button class="tool-btn" id="btnDrawer">⚙ Settings</button>
+  </div>
+
+  <div class="stage-wrap">
+    <div class="widget-box">
+      <div class="w-title" id="wheelTitle">🎯 Subathon Challenge Wheel</div>
+      <div class="wheel-area" id="wheelArea">
+        <canvas id="wheelCanvas" width="380" height="380"></canvas>
+        <div class="pointer" id="pointerArrow"></div>
+      </div>
+      <div class="slot-box" id="slotBox">
+        <div id="slotSub" style="font-size:0.86rem;color:var(--muted);font-weight:800;">Ready to Roll</div>
+        <div class="slot-text" id="slotText">???</div>
+      </div>
+      <div class="gacha-box" id="gachaBox">
+        <div class="gacha-orb" id="gachaOrb">🔮</div>
+        <div id="gachaCaption" style="font-size:0.9rem;color:var(--muted);font-weight:800;">Click Capsule or Press Space!</div>
+      </div>
+
+      <button class="spin-btn" id="btnSpin">🎡 SPIN NOW! (Space)</button>
+      <div class="hint-key">Press <strong>Space</strong> to spin • Press <strong>H</strong> to toggle clean Stream Mode</div>
+
+      <div class="winner-overlay" id="winnerOverlay">
+        <span class="win-tag">🎉 WINNER SELECTED</span>
+        <div class="win-name" id="winName">Result</div>
+        <button class="spin-btn" id="btnCloseWin" style="padding:9px 22px;font-size:0.9rem;">OK / Spin Again</button>
+      </div>
+    </div>
+  </div>
+
+  <aside class="drawer" id="drawer">
+    <h2><span>⚙ StreamWheel Settings</span><button class="tool-btn" id="btnCloseDrawer" style="padding:4px 9px;">✕</button></h2>
+    <div class="field"><label>Overlay Title</label><input type="text" id="inpTitle" /></div>
+    <div class="field"><label>Animation Mode</label><select id="selMode"><option value="wheel">🎡 Spinning Wheel</option><option value="slot">🎰 Drumroll Slot</option><option value="gacha">🔮 Gacha Capsule</option></select></div>
+    <div class="field"><label>Design Theme</label><select id="selTheme"></select></div>
+    <div class="field"><label>Items (1 per line, add <code>,weight</code> for odds • Unlimited)</label><textarea id="txtItems"></textarea></div>
+    
+      <div class="field">
+        <label>Quick Idea Presets</label>
+        <select id="selPreset"></select>
+      </div>
+      <label class="check-row"><input type="checkbox" id="chkNoRepeat" /> Auto-remove winner (No repeats)</label>
+      <button class="btn-sub" id="btnRestore">↩ Restore Removed Items</button>
+    <div class="field" style="margin-top:10px;"><label>SFX Volume (<span id="volLbl">50%</span>)</label><input type="range" id="inpVol" min="0" max="100" value="50" style="width:100%;" /></div>
+    <button class="btn-save" id="btnSave">💾 Save &amp; Apply</button>
+  </aside>
+
+  <script>
+    
+class StreamSoundFX {
+  constructor() {
+    this.ctx = null;
+    this.volume = 0.45;
+    this.muted = false;
+  }
+  ensureCtx() {
+    if (this.muted) return null;
+    if (!this.ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) this.ctx = new AC();
+    }
+    if (this.ctx && this.ctx.state === 'suspended') {
+      this.ctx.resume().catch(() => {});
+    }
+    return this.ctx;
+  }
+  tick(pitch = 660) {
+    const ctx = this.ensureCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(pitch, now);
+    osc.frequency.exponentialRampToValueAtTime(pitch * 0.55, now + 0.045);
+    gain.gain.setValueAtTime(this.volume * 0.32, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.055);
+  }
+  click() {
+    this.tick(520);
+  }
+  fanfare() {
+    const ctx = this.ensureCtx();
+    if (!ctx) return;
+    const notes = [523.25, 659.25, 783.99, 1046.5];
+    notes.forEach((freq, i) => {
+      const now = ctx.currentTime + i * 0.085;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = i === notes.length - 1 ? 'sawtooth' : 'triangle';
+      osc.frequency.setValueAtTime(freq, now);
+      const dur = i === notes.length - 1 ? 0.55 : 0.16;
+      gain.gain.setValueAtTime(this.volume * 0.28, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + dur + 0.02);
+    });
+  }
+  chime() {
+    const ctx = this.ensureCtx();
+    if (!ctx) return;
+    [880, 1174.66].forEach((freq, i) => {
+      const now = ctx.currentTime + i * 0.14;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(this.volume * 0.3, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.48);
+    });
+  }
+}
+
+function launchConfetti(canvasEl) {
+  if (!canvasEl) return;
+  const ctx = canvasEl.getContext('2d');
+  canvasEl.width = window.innerWidth;
+  canvasEl.height = window.innerHeight;
+  const colors = ['#fde047', '#ff2a85', '#00f0ff', '#4ade80', '#a78bfa', '#fb923c'];
+  const pieces = Array.from({ length: 85 }, () => ({
+    x: canvasEl.width * (0.2 + Math.random() * 0.6),
+    y: canvasEl.height * 0.32,
+    vx: (Math.random() - 0.5) * 14,
+    vy: -Math.random() * 13 - 4,
+    size: 6 + Math.random() * 7,
+    rot: Math.random() * 360,
+    vr: (Math.random() - 0.5) * 14,
+    color: colors[Math.floor(Math.random() * colors.length)],
+    life: 1.0,
+  }));
+  let frames = 0;
+  function step() {
+    ctx.clearRect(0, 0, canvasEl.width, canvasEl.height);
+    let alive = false;
+    for (const p of pieces) {
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += 0.36;
+      p.rot += p.vr;
+      p.life -= 0.011;
+      if (p.life > 0 && p.y < canvasEl.height + 20) {
+        alive = true;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.life);
+        ctx.translate(p.x, p.y);
+        ctx.rotate((p.rot * Math.PI) / 180);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+        ctx.restore();
+      }
+    }
+    frames++;
+    if (alive && frames < 140) requestAnimationFrame(step);
+    else ctx.clearRect(0, 0, canvasEl.width, canvasEl.height);
+  }
+  requestAnimationFrame(step);
+}
+
+    const IS_PRO = true;
+    const MAX_ITEMS = 999;
+    const THEMES = {"neon_cyber": {"name": "Neon Cyber", "pro": false, "bg": "rgba(10, 14, 28, 0.90)", "card": "rgba(16, 24, 46, 0.94)", "border": "#00f0ff", "accent": "#ff2a85", "accent2": "#00f0ff", "text": "#f8fafc", "muted": "#94a3b8", "wheel": ["#ff2a85", "#00c2ff", "#8b5cf6", "#10b981", "#f59e0b", "#ec4899", "#3b82f6", "#14b8a6"], "glow": "0 0 24px rgba(0, 240, 255, 0.35)", "font": "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"}, "pastel_girly": {"name": "Pastel Girly", "pro": false, "bg": "rgba(255, 245, 250, 0.94)", "card": "rgba(255, 255, 255, 0.96)", "border": "#ff85b3", "accent": "#ff5c93", "accent2": "#a78bfa", "text": "#4a2c40", "muted": "#9d6b84", "wheel": ["#ff85b3", "#a78bfa", "#60d5fa", "#fbbf24", "#6ee7b7", "#fda4af", "#c4b5fd", "#fdba74"], "glow": "0 8px 24px rgba(255, 133, 179, 0.32)", "font": "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"}, "retro_pixel": {"name": "Retro Pixel", "pro": true, "bg": "rgba(17, 17, 34, 0.94)", "card": "rgba(26, 26, 56, 0.96)", "border": "#facc15", "accent": "#ef4444", "accent2": "#22c55e", "text": "#fefce8", "muted": "#cbd5e1", "wheel": ["#ef4444", "#3b82f6", "#22c55e", "#eab308", "#a855f7", "#f97316", "#06b6d4", "#ec4899"], "glow": "0 0 0 4px #000, 0 8px 0 #000", "font": "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"}, "wafuu_modern": {"name": "Japanese Modern", "pro": true, "bg": "rgba(28, 18, 22, 0.93)", "card": "rgba(42, 24, 30, 0.95)", "border": "#d4af37", "accent": "#c81e3a", "accent2": "#e6b85c", "text": "#fdf6e3", "muted": "#d6bfa9", "wheel": ["#c81e3a", "#1e4e5f", "#d4af37", "#5c3d6e", "#2e6b4e", "#b85c38", "#3b5998", "#9c3d54"], "glow": "0 8px 28px rgba(212, 175, 55, 0.28)", "font": "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"}, "cafe_wood": {"name": "Cafe Natural", "pro": true, "bg": "rgba(250, 243, 232, 0.95)", "card": "rgba(255, 252, 246, 0.97)", "border": "#b07d4f", "accent": "#c06034", "accent2": "#4f8a6e", "text": "#3f2b1d", "muted": "#8a6d56", "wheel": ["#d97742", "#5c9e7d", "#e3b23c", "#7c6b9c", "#c85a53", "#4c86a8", "#9e7b56", "#d48c70"], "glow": "0 8px 22px rgba(176, 125, 79, 0.25)", "font": "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"}, "dark_luxury": {"name": "Dark Luxury", "pro": true, "bg": "rgba(12, 12, 16, 0.94)", "card": "rgba(22, 22, 28, 0.96)", "border": "#f5d061", "accent": "#f5d061", "accent2": "#cbd5e1", "text": "#fafafa", "muted": "#a1a1aa", "wheel": ["#b48a28", "#3f3f46", "#8c6d1f", "#52525b", "#ca9a2e", "#27272a", "#9f7a24", "#71717a"], "glow": "0 0 28px rgba(245, 208, 97, 0.25)", "font": "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"}, "pop_comic": {"name": "Pop Comic", "pro": true, "bg": "rgba(255, 238, 88, 0.95)", "card": "rgba(255, 255, 255, 0.98)", "border": "#111827", "accent": "#ff2e63", "accent2": "#08d9d6", "text": "#111827", "muted": "#4b5563", "wheel": ["#ff2e63", "#08d9d6", "#ffbe0b", "#8338ec", "#3a86ff", "#fb5607", "#06d6a0", "#ef476f"], "glow": "6px 6px 0px #111827", "font": "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"}, "minimal_glass": {"name": "Minimal Glass", "pro": true, "bg": "rgba(15, 23, 42, 0.58)", "card": "rgba(15, 23, 42, 0.72)", "border": "rgba(255, 255, 255, 0.35)", "accent": "#38bdf8", "accent2": "#a78bfa", "text": "#ffffff", "muted": "#cbd5e1", "wheel": ["#38bdf8", "#818cf8", "#34d399", "#fbbf24", "#f472b6", "#fb7185", "#2dd4bf", "#a78bfa"], "glow": "0 8px 32px rgba(0, 0, 0, 0.35)", "font": "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"}};
+    const PRESETS = {"Subathon Wheel": "10 Pushups,1\nSpeak in Accent 3m,2\nVoice Impression,2\nViewer Chooses Next Game,2\nHydrate & Stretch,2\nSpin Twice!,1", "Punishment Wheel": "Drop Weapon Challenge,1\nNo Healing Round,2\nReverse Controls 2m,1\nWhisper Only 2m,2\nDrink Spicy/Sour Shot,1\nLucky Escape!,2", "Game Challenges": "Starter Gear Only,1\nNo Hit Attempt,1\nHUD Off Challenge,1\nEnglish Only Mode,1\nChat Picks Loadout,2\nSpeedrun Boss,1", "Song Requests": "Anime Opening,2\nAcoustic Chill,1\n2000s Throwback,2\nUpbeat Banger,2\nViewer Surprise,1\nHigh Note Challenge,1"};
+    const STORAGE_KEY = 'streamtools_wheel_en_v1_demo';
+    const sfx = new StreamSoundFX();
+
+    let state = {
+      title: '🎯 Subathon Challenge Wheel',
+      mode: 'wheel',
+      theme: 'neon_cyber',
+      rawText: PRESETS['Subathon Wheel'],
+      noRepeat: false,
+      removed: [],
+      volume: 50,
+      rotation: 0,
+      spinning: false,
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) Object.assign(state, JSON.parse(raw));
+        state.spinning = false;
+        if (!THEMES[state.theme]) state.theme = 'neon_cyber';
+        if (!IS_PRO) state.mode = 'wheel';
+      } catch (e) {}
+    }
+    function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {} }
+
+    function parseItems() {
+      const lines = (state.rawText || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean).slice(0, MAX_ITEMS);
+      const out = [];
+      for (const line of lines) {
+        const parts = line.split(',');
+        const name = parts[0].trim();
+        const w = parts.length > 1 ? Math.max(1, Number(parts[parts.length - 1]) || 1) : 1;
+        if (!name) continue;
+        if (IS_PRO && state.noRepeat && state.removed.includes(name)) continue;
+        out.push({ name, weight: IS_PRO ? w : 1 });
+      }
+      return out.length ? out : [{ name: 'Add Items in Settings', weight: 1 }];
+    }
+
+    function pickWeighted(items) {
+      const total = items.reduce((a, b) => a + b.weight, 0);
+      let r = Math.random() * total;
+      for (let i = 0; i < items.length; i++) {
+        r -= items[i].weight;
+        if (r <= 0) return { item: items[i], index: i };
+      }
+      return { item: items[items.length - 1], index: items.length - 1 };
+    }
+
+    function applyTheme() {
+      const t = THEMES[state.theme] || THEMES.neon_cyber;
+      const r = document.documentElement.style;
+      r.setProperty('--bg', t.bg); r.setProperty('--card', t.card);
+      r.setProperty('--border', t.border); r.setProperty('--accent', t.accent);
+      r.setProperty('--accent2', t.accent2); r.setProperty('--text', t.text);
+      r.setProperty('--muted', t.muted); r.setProperty('--glow', t.glow);
+      document.getElementById('wheelTitle').textContent = state.title;
+      document.getElementById('wheelArea').style.display = state.mode === 'wheel' ? 'block' : 'none';
+      document.getElementById('slotBox').style.display = state.mode === 'slot' ? 'flex' : 'none';
+      document.getElementById('gachaBox').style.display = state.mode === 'gacha' ? 'flex' : 'none';
+      drawWheel();
+    }
+
+    function drawWheel() {
+      const cv = document.getElementById('wheelCanvas');
+      const ctx = cv.getContext('2d');
+      const W = cv.width, H = cv.height, cx = W / 2, cy = H / 2, rad = W / 2 - 14;
+      ctx.clearRect(0, 0, W, H);
+      const items = parseItems();
+      const t = THEMES[state.theme] || THEMES.neon_cyber;
+      const totalW = items.reduce((a, b) => a + b.weight, 0);
+      let ang = state.rotation - Math.PI / 2;
+
+      items.forEach((it, idx) => {
+        const slice = (it.weight / totalW) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, rad, ang, ang + slice);
+        ctx.closePath();
+        ctx.fillStyle = t.wheel[idx % t.wheel.length];
+        ctx.fill();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = '#ffffff';
+        ctx.stroke();
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(ang + slice / 2);
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 14px sans-serif';
+        ctx.shadowColor = 'rgba(0,0,0,0.8)';
+        ctx.shadowBlur = 4;
+        const lbl = it.name.length > 16 ? it.name.slice(0, 15) + '…' : it.name;
+        ctx.fillText(lbl, rad - 16, 5);
+        ctx.restore();
+        ang += slice;
+      });
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, 34, 0, Math.PI * 2);
+      ctx.fillStyle = '#0f172a';
+      ctx.fill();
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = '#fde047';
+      ctx.stroke();
+      ctx.fillStyle = '#fde047';
+      ctx.font = '900 15px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('GO', cx, cy);
+    }
+
+    function finishSpin(name) {
+      state.spinning = false;
+      document.getElementById('btnSpin').disabled = false;
+      document.getElementById('winName').textContent = name;
+      document.getElementById('winnerOverlay').classList.add('show');
+      sfx.fanfare();
+      launchConfetti(document.getElementById('confettiCanvas'));
+      if (IS_PRO && state.noRepeat && !state.removed.includes(name)) state.removed.push(name);
+      saveState();
+    }
+
+    function runSpin() {
+      if (state.spinning) return;
+      const items = parseItems();
+      if (!items.length) return;
+      if (window.boothTrack) window.boothTrack('play', 'en-wheel-' + state.mode);
+      state.spinning = true;
+      document.getElementById('btnSpin').disabled = true;
+      document.getElementById('winnerOverlay').classList.remove('show');
+      sfx.volume = state.volume / 100;
+
+      if (state.mode === 'wheel') {
+        const totalW = items.reduce((a, b) => a + b.weight, 0);
+        const picked = pickWeighted(items);
+        let acc = 0;
+        for (let i = 0; i < picked.index; i++) acc += items[i].weight;
+        const midFrac = (acc + picked.item.weight * (0.25 + Math.random() * 0.5)) / totalW;
+        const targetAngle = (1 - midFrac) * Math.PI * 2;
+        const startRot = state.rotation;
+        const finalRot = startRot + 7 * Math.PI * 2 + ((targetAngle - (startRot % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2));
+        const dur = 4000;
+        const t0 = performance.now();
+        let lastSec = -1;
+        const ptr = document.getElementById('pointerArrow');
+        function anim(now) {
+          const p = Math.min(1, (now - t0) / dur);
+          const ease = 1 - Math.pow(1 - p, 3.5);
+          state.rotation = startRot + (finalRot - startRot) * ease;
+          drawWheel();
+          const norm = ((Math.PI * 2 - (state.rotation % (Math.PI * 2))) + Math.PI * 2) % (Math.PI * 2);
+          const sec = Math.floor((norm / (Math.PI * 2)) * items.length);
+          if (sec !== lastSec) {
+            lastSec = sec;
+            sfx.tick(540 + (1 - p) * 260);
+            ptr.classList.add('kick');
+            setTimeout(() => ptr.classList.remove('kick'), 55);
+          }
+          if (p < 1) requestAnimationFrame(anim);
+          else finishSpin(picked.item.name);
+        }
+        requestAnimationFrame(anim);
+      } else if (state.mode === 'slot') {
+        const picked = pickWeighted(items);
+        const slotEl = document.getElementById('slotText');
+        document.getElementById('slotSub').textContent = '🎰 Rolling...';
+        let steps = 0;
+        function next() {
+          slotEl.textContent = steps === 26 ? picked.item.name : items[steps % items.length].name;
+          sfx.tick(480 + steps * 15);
+          steps++;
+          if (steps <= 26) setTimeout(next, 45 + Math.pow(steps / 26, 2.4) * 220);
+          else { document.getElementById('slotSub').textContent = '✨ Locked In!'; finishSpin(picked.item.name); }
+        }
+        next();
+      } else {
+        const picked = pickWeighted(items);
+        const orb = document.getElementById('gachaOrb');
+        orb.classList.add('shaking');
+        document.getElementById('gachaCaption').textContent = '🔮 Opening Capsule...';
+        let c = 0;
+        const iv = setInterval(() => {
+          sfx.tick(560 + c * 40);
+          c++;
+          if (c >= 10) { clearInterval(iv); orb.classList.remove('shaking'); finishSpin(picked.item.name); }
+        }, 160);
+      }
+    }
+
+    loadState();
+    const selTheme = document.getElementById('selTheme');
+    selTheme.innerHTML = Object.entries(THEMES).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join('');
+    selTheme.value = state.theme;
+    document.getElementById('inpTitle').value = state.title;
+    document.getElementById('selMode').value = state.mode;
+    document.getElementById('txtItems').value = state.rawText;
+    document.getElementById('inpVol').value = state.volume;
+    document.getElementById('volLbl').textContent = state.volume + '%';
+    const chkNR = document.getElementById('chkNoRepeat');
+    if (chkNR) chkNR.checked = !!state.noRepeat;
+    const selPreset = document.getElementById('selPreset');
+    if (selPreset) {
+      selPreset.innerHTML = '<option value="">-- Choose Preset --</option>' + Object.keys(PRESETS).map(k => `<option value="${k}">${k}</option>`).join('');
+      selPreset.onchange = () => {
+        if (PRESETS[selPreset.value]) {
+          document.getElementById('txtItems').value = PRESETS[selPreset.value];
+          document.getElementById('inpTitle').value = '🎯 ' + selPreset.value;
+        }
+      };
+    }
+    const btnRes = document.getElementById('btnRestore');
+    if (btnRes) btnRes.onclick = () => { state.removed = []; saveState(); drawWheel(); sfx.click(); };
+
+    document.getElementById('btnSave').onclick = () => {
+      state.title = document.getElementById('inpTitle').value.trim() || state.title;
+      state.mode = document.getElementById('selMode').value;
+      state.theme = selTheme.value;
+      state.rawText = document.getElementById('txtItems').value;
+      state.volume = Number(document.getElementById('inpVol').value);
+      if (chkNR) state.noRepeat = chkNR.checked;
+      saveState(); applyTheme(); sfx.click();
+    };
+    document.getElementById('inpVol').oninput = e => { state.volume = Number(e.target.value); document.getElementById('volLbl').textContent = state.volume + '%'; saveState(); };
+    document.getElementById('btnSpin').onclick = runSpin;
+    document.getElementById('gachaOrb').onclick = runSpin;
+    document.getElementById('btnCloseWin').onclick = () => { document.getElementById('winnerOverlay').classList.remove('show'); drawWheel(); };
+    document.getElementById('btnDrawer').onclick = () => { const o = document.getElementById('drawer').classList.toggle('open'); document.body.classList.toggle('drawer-open', o); };
+    document.getElementById('btnCloseDrawer').onclick = () => { document.getElementById('drawer').classList.remove('open'); document.body.classList.remove('drawer-open'); };
+    document.getElementById('btnStreamMode').onclick = () => { document.body.classList.toggle('stream-mode'); document.getElementById('drawer').classList.remove('open'); document.body.classList.remove('drawer-open'); };
+    window.addEventListener('keydown', e => {
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+      if (e.code === 'Space') { e.preventDefault(); runSpin(); }
+      if (e.key === 'h' || e.key === 'H') document.body.classList.toggle('stream-mode');
+    });
+    applyTheme();
+  </script>
+  
+<script>
+(function() {
+  if (window.location.hostname !== 'studyhelperproject.github.io') return;
+  window.boothTrack = function(evType, label) {
+    try {
+      const uid = 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+        const r = Math.random() * 16 | 0;
+        return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
+      });
+      const payload = {
+        memory: {}, timings: {}, firstPaint: 0, firstContentfulPaint: 0,
+        startTime: Math.ceil(performance.timeOrigin + performance.now()),
+        pageloadId: uid, eventType: 1, nt: 'routing-apis', ntapi: 1,
+        location: 'https://studyhelperproject.github.io/trend-minigames/ev/' + evType + '/' + (label || 'en-demo-wheel'),
+        referrer: window.location.origin + window.location.pathname,
+        versions: { fl: '', js: '2026.10.1', timings: 1 },
+        siteToken: '0ec3287332604ee58676804a94371bdb'
+      };
+      if (navigator.sendBeacon) {
+        payload.st = 1;
+        navigator.sendBeacon('https://cloudflareinsights.com/cdn-cgi/rum', new Blob([JSON.stringify(payload)], { type: 'application/json' }));
+      } else {
+        payload.st = 2;
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', 'https://cloudflareinsights.com/cdn-cgi/rum', true);
+        xhr.setRequestHeader('content-type', 'application/json');
+        xhr.send(JSON.stringify(payload));
+      }
+    } catch (e) {}
+  };
+})();
+</script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "0ec3287332604ee58676804a94371bdb"}'></script><!-- End Cloudflare Web Analytics -->
+
+</body>
+</html>

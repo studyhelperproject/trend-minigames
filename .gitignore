@@ -1,5 +1,7 @@
 
-# Keep paid BOOTH release ZIPs local-only (not exposed in public GitHub repo)
+# Keep paid BOOTH / Stripe release ZIPs local-only (not exposed in public GitHub repo)
 booth_release/*.zip
+booth_release/stripe_pro/
+booth_release/free_open/
 __pycache__/
 booth_studio/__pycache__/

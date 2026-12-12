@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>OBS Browser Source HTML5 Widgets (Roulette, Death Counter, Live Poll) | StreamTools Studio</title>
+  <title>OBS Browser Source HTML5 Widgets (Spinning Wheel, Death Counter, Live Poll) | StreamTools Studio</title>
   <meta name="description" content="Zero-install, transparent HTML5 OBS Studio widgets for Twitch & YouTube streamers: Custom Spinning Wheel, 4-in-1 Death/Win/Queue Counter, Live Comment Poll & Hype Gauge. Commercial & monetized stream safe." />
   <link rel="canonical" href="https://studyhelperproject.github.io/trend-minigames/en/" />
   <meta property="og:title" content="Transparent OBS Browser Source Widgets — Wheel, Counter, Live Poll & Ticker" />
-  <meta property="og:description" content="Drop-in local HTML5 OBS overlays with 8 matching themes, WebAudio SFX, confetti, and auto-save. Try live demos in your browser first!" />
+  <meta property="og:description" content="Drop-in local HTML5 OBS overlays with 8 matching themes, WebAudio SFX, confetti, and auto-save. Try live English demos in your browser first!" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://studyhelperproject.github.io/trend-minigames/en/" />
   <meta property="og:image" content="https://studyhelperproject.github.io/trend-minigames/ogp/portal.png" />
@@ -70,7 +70,17 @@
     }
     .bundle h2 { font-size: 1.5rem; color: #fde047; margin-bottom: 10px; }
     .bundle p { max-width: 720px; margin: 0 auto 16px; color: #e2e8f0; font-size: 0.94rem; }
-    footer { text-align: center; font-size: 0.8rem; color: #64748b; margin-top: 32px; }
+    .guides-strip {
+      background: rgba(15, 23, 42, 0.88); border: 1px solid #334155; border-radius: 18px;
+      padding: 20px; margin-bottom: 22px;
+    }
+    .guides-strip h3 { font-size: 1.05rem; color: #38bdf8; margin-bottom: 10px; }
+    .guides-links { display: flex; flex-wrap: wrap; gap: 10px; }
+    .guides-links a {
+      background: #1e293b; border: 1px solid #475569; color: #e2e8f0; text-decoration: none;
+      padding: 6px 12px; border-radius: 10px; font-size: 0.82rem; font-weight: 700;
+    }
+    footer { text-align: center; font-size: 0.8rem; color: #64748b; margin-top: 24px; }
   </style>
 </head>
 <body>
@@ -80,14 +90,16 @@
       <div>
         <a href="obs-setup-guide/index.html">📘 30-Second OBS Setup Guide</a>
         &nbsp;|&nbsp;
-        <a href="../booth-demo/index.html">🇯🇵 日本語ページ (BOOTH)</a>
+        <a href="https://github.com/studyhelperproject/obs-browser-source-widgets" target="_blank" rel="noopener noreferrer">🎁 Free Edition on GitHub</a>
+        &nbsp;|&nbsp;
+        <a href="../booth-demo/index.html">🇯🇵 日本語 (BOOTH)</a>
       </div>
     </div>
 
     <div class="hero">
       <span class="pill">⚡ Instant Digital Download via Stripe Checkout (Zero Subscription)</span>
       <h1>Drop-In Transparent OBS Widgets<br />for Twitch, YouTube &amp; VTuber Streams</h1>
-      <p class="lead">Zero external servers, zero chroma-key headaches, zero monthly fees. Just add our single local HTML5 file as an OBS Browser Source and run interactive wheels, counters, queues, and live polls with 8 matching themes.</p>
+      <p class="lead">Zero external servers, zero chroma-key headaches, zero monthly fees. Just add our single local HTML5 file as an OBS Browser Source and run interactive wheels, counters, queues, and live polls with 8 matching themes (Both EN + JP editions included in every PRO ZIP!).</p>
       <div class="trust-row">
         <span>✅ Works 100% Offline in OBS</span>
         <span>✅ Transparent Background Built-In</span>
@@ -108,10 +120,10 @@
             <li>Weighted odds, auto-remove winners &amp; custom presets</li>
             <li>Built-in WebAudio sound effects + confetti burst</li>
           </ul>
-          <div class="price">$9 USD one-time (Free trial on BOOTH)</div>
+          <div class="price">$9 USD one-time (EN + JP PRO ZIP)</div>
         </div>
         <div>
-          <a href="../booth-demo/wheel/index.html" class="btn demo">▶ Try Interactive Live Demo</a>
+          <a href="demo/wheel/index.html" class="btn demo">▶ Try Interactive English Demo</a>
           <a href="https://buy.stripe.com/00w9AT2jM8qx4Jw2wvew800" target="_blank" rel="noopener noreferrer" onclick="if(window.boothTrack)window.boothTrack('stripe-click','wheel_usd')" class="btn buy">💳 Buy StreamWheel PRO ($9)</a>
         </div>
       </div>
@@ -127,10 +139,10 @@
             <li>Win / Loss / Win-Rate / Streak Board (FPS &amp; Fighting)</li>
             <li>Viewer Participation Queue + Pomodoro Focus Timer</li>
           </ul>
-          <div class="price">$9 USD one-time (Free trial on BOOTH)</div>
+          <div class="price">$9 USD one-time (EN + JP PRO ZIP)</div>
         </div>
         <div>
-          <a href="../booth-demo/counter/index.html" class="btn demo">▶ Try All 4 Modes Live</a>
+          <a href="demo/counter/index.html" class="btn demo">▶ Try All 4 Modes Live (EN)</a>
           <a href="https://buy.stripe.com/00w00j1fI0Y57VI0onew801" target="_blank" rel="noopener noreferrer" onclick="if(window.boothTrack)window.boothTrack('stripe-click','counter_usd')" class="btn buy">💳 Buy StreamCounter PRO ($9)</a>
         </div>
       </div>
@@ -140,16 +152,16 @@
           <img src="../booth-demo/assets/04_streamvote_demo.gif" alt="StreamVote & HypeGauge PRO Preview" class="demo-gif" loading="lazy" />
           <div class="tag">🔥 Live Chat Reactive Widget</div>
           <h2>StreamVote &amp; HypeGauge PRO</h2>
-          <p>Turn live viewer chat into real-time polls, 100% FEVER hype gauges, and 2-team tug-of-war battles (OneComme OneSDK + manual mode).</p>
+          <p>Turn live viewer chat into real-time polls, 100% FEVER hype gauges, and 2-team tug-of-war battles (OneComme OneSDK + manual simulator).</p>
           <ul class="spec">
             <li>Live 4-Option Poll with 1-vote-per-viewer lock &amp; timer</li>
             <li>Hype Gauge with SuperChat/Gift multiplier &amp; FEVER burst</li>
             <li>2-Team Chat Tug-of-War Battle + built-in simulator</li>
           </ul>
-          <div class="price">$12 USD one-time</div>
+          <div class="price">$12 USD one-time (EN + JP PRO ZIP)</div>
         </div>
         <div>
-          <a href="../booth-demo/vote/index.html" class="btn demo">▶ Simulate Live Chat Demo</a>
+          <a href="demo/vote/index.html" class="btn demo">▶ Simulate Live Chat Demo (EN)</a>
           <a href="https://buy.stripe.com/5kQ3cve2ubCJ5NAb31ew802" target="_blank" rel="noopener noreferrer" onclick="if(window.boothTrack)window.boothTrack('stripe-click','vote_usd')" class="btn buy">💳 Buy StreamVote PRO ($12)</a>
         </div>
       </div>
@@ -168,7 +180,7 @@
           <div class="price">$19 USD one-time (Save over buying separately)</div>
         </div>
         <div>
-          <a href="../booth-demo/ticker/index.html" class="btn demo">▶ Try Bonus Ticker &amp; RuleBoard</a>
+          <a href="demo/ticker/index.html" class="btn demo">▶ Try Bonus Ticker &amp; RuleBoard (EN)</a>
           <a href="https://buy.stripe.com/00waEX8Ia36d2Bodb9ew803" target="_blank" rel="noopener noreferrer" onclick="if(window.boothTrack)window.boothTrack('stripe-click','bundle_usd')" class="btn buy">👑 Buy All-In-One Pack ($19)</a>
         </div>
       </div>
@@ -176,9 +188,20 @@
 
     <div class="bundle">
       <h2>👑 Upgrade Your Entire OBS Scene in 30 Seconds</h2>
-      <p>Every widget runs locally in OBS Studio (Windows &amp; macOS) with zero browser lag, zero subscriptions, and instant offline auto-save. Try every live demo above before you buy!</p>
+      <p>Every widget runs locally in OBS Studio (Windows &amp; macOS) with zero browser lag, zero subscriptions, and instant offline auto-save. Both English and Japanese versions are included in every download!</p>
       <div style="max-width:360px;margin:0 auto;">
         <a href="https://buy.stripe.com/00waEX8Ia36d2Bodb9ew803" target="_blank" rel="noopener noreferrer" onclick="if(window.boothTrack)window.boothTrack('stripe-click','bundle_usd')" class="btn buy">💳 Get All-In-One OBS Pack ($19) »</a>
+      </div>
+    </div>
+
+    <div class="guides-strip">
+      <h3>📘 Free OBS Browser Source Guides &amp; Tutorials</h3>
+      <div class="guides-links">
+        <a href="obs-setup-guide/index.html">30-Second OBS Setup</a>
+        <a href="obs-wheel-overlay/index.html">OBS Spinning Wheel Overlay</a>
+        <a href="obs-death-counter/index.html">OBS Death &amp; Win Streak Counter</a>
+        <a href="obs-viewer-queue/index.html">OBS Viewer Participation Queue</a>
+        <a href="obs-live-poll-overlay/index.html">OBS Live Poll &amp; Hype Gauge</a>
       </div>
     </div>
 

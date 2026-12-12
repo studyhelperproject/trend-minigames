@@ -15,9 +15,20 @@ import zipfile
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
-from booth_studio.common import THEMES, build_offline_guide_html, cf_demo_tracking_js
+from booth_studio.common import (
+    THEMES,
+    build_offline_guide_html,
+    build_offline_guide_html_en,
+    cf_demo_tracking_js,
+)
 from booth_studio.counter_builder import build_stream_counter_html
 from booth_studio.en_store_builder import build_english_storefront, load_stripe_links
+from booth_studio.en_widgets_builder import (
+    build_stream_counter_en_html,
+    build_stream_ticker_en_html,
+    build_stream_vote_en_html,
+    build_stream_wheel_en_html,
+)
 from booth_studio.gif_builder import (
     make_counter_demo_gif,
     make_pack_demo_gif,
@@ -837,12 +848,142 @@ def build_all_booth_deliverables(booth_urls: dict | None = None) -> dict:
     # 6. Build SEO OBS Guides linking directly to demos and BOOTH items
     guide_urls = build_obs_guides(SITE_BASE_URL, urls, [BASE_DIR / "dist", BASE_DIR / "docs"])
 
-    # 7. Build Global English Storefront (Plan 2: USD Direct Sales via Stripe Payment Links)
+    # 7. Build Global English Storefront, English Live Demos & Bilingual Stripe PRO ZIPs
     stripe_links = load_stripe_links(BASE_DIR / "config" / "stripe_links.json")
     en_urls = build_english_storefront(SITE_BASE_URL, urls, stripe_links, [BASE_DIR / "dist", BASE_DIR / "docs"])
 
+    buy_wheel = stripe_links.get("wheel_usd") or urls["wheel"]
+    buy_counter = stripe_links.get("counter_usd") or urls["counter"]
+    buy_vote = stripe_links.get("vote_usd") or urls["vote"]
+    buy_bundle = stripe_links.get("bundle_usd") or urls["pack"]
+
+    wheel_en_free = build_stream_wheel_en_html("free", buy_wheel)
+    wheel_en_pro = build_stream_wheel_en_html("pro", buy_wheel)
+    wheel_en_demo = build_stream_wheel_en_html("demo", buy_wheel)
+
+    counter_en_free = build_stream_counter_en_html("free", buy_counter)
+    counter_en_pro = build_stream_counter_en_html("pro", buy_counter)
+    counter_en_demo = build_stream_counter_en_html("demo", buy_counter)
+
+    vote_en_free = build_stream_vote_en_html("free", buy_vote)
+    vote_en_pro = build_stream_vote_en_html("pro", buy_vote)
+    vote_en_demo = build_stream_vote_en_html("demo", buy_vote)
+
+    ticker_en_pro = build_stream_ticker_en_html("pro", buy_bundle)
+    ticker_en_demo = build_stream_ticker_en_html("demo", buy_bundle)
+
+    en_demo_urls = []
+    for target_root in (BASE_DIR / "dist" / "en" / "demo", BASE_DIR / "docs" / "en" / "demo"):
+        for slug, payload in (
+            ("wheel", wheel_en_demo),
+            ("counter", counter_en_demo),
+            ("vote", vote_en_demo),
+            ("ticker", ticker_en_demo),
+        ):
+            d = target_root / slug
+            d.mkdir(parents=True, exist_ok=True)
+            (d / "index.html").write_text(payload, encoding="utf-8", newline="\n")
+    for slug in ("wheel", "counter", "vote", "ticker"):
+        en_demo_urls.append(f"{SITE_BASE_URL}/en/demo/{slug}/")
+
+    guide_en_wheel = build_offline_guide_html_en(
+        "StreamWheel PRO",
+        "PRO Edition",
+        "StreamWheel_PRO_EN.html",
+        [
+            "Open OBS <strong>Interact</strong> and press <code>Space</code> anytime to spin.",
+            "Add <code>,weight</code> at the end of a line for weighted odds (e.g. <code>Jackpot,1</code> / <code>Common,5</code>).",
+            "Enable <em>Auto-remove winner</em> for no-repeat giveaways or marathon subathons.",
+        ],
+    )
+    guide_en_counter = build_offline_guide_html_en(
+        "StreamCounter & Board PRO",
+        "PRO Edition",
+        "StreamCounterBoard_PRO_EN.html",
+        [
+            "Press <code>↑</code> / <code>↓</code> in OBS Interact to adjust Death Counter rapidly.",
+            "Counts, Win/Loss streaks, and Viewer Queue lists auto-save locally even if OBS restarts.",
+            "Want two boards on screen at once? Duplicate the HTML file and add a second Browser Source!",
+        ],
+    )
+    guide_en_vote = build_offline_guide_html_en(
+        "StreamVote & HypeGauge PRO",
+        "PRO Edition",
+        "StreamVoteHype_PRO_EN.html",
+        [
+            "Switch between 4-Option Live Poll, Hype Gauge (FEVER at 100%), and 2-Team VS Battle anytime.",
+            "Supports OneComme (OneSDK port 11180) plus 1-click manual testing &amp; built-in live chat simulator.",
+        ],
+    )
+    guide_en_pack = build_offline_guide_html_en(
+        "All-In-One OBS Creator Pack PRO",
+        "Complete Bundle",
+        "StreamWheel_PRO_EN.html / StreamCounterBoard_PRO_EN.html / StreamTickerRuleBoard_PRO_EN.html",
+        [
+            "Add each HTML file as its own local Browser Source in OBS Studio.",
+            "Select the exact same theme across all 3 widgets for a cohesive pro broadcast layout.",
+            "Press <code>H</code> to toggle clean Stream Mode.",
+        ],
+    )
+
+    stripe_pro_dir = RELEASE_DIR / "stripe_pro"
+    stripe_pro_dir.mkdir(parents=True, exist_ok=True)
+    stripe_zips = {
+        "01_StreamWheel_PRO.zip": {
+            "StreamWheel_PRO_EN.html": wheel_en_pro,
+            "README_HowToUse_EN.html": guide_en_wheel,
+            "StreamWheel_PRO_JP.html": wheel_pro,
+            "README_使い方_JP.html": guide_wheel_pro,
+        },
+        "02_StreamCounterBoard_PRO.zip": {
+            "StreamCounterBoard_PRO_EN.html": counter_en_pro,
+            "README_HowToUse_EN.html": guide_en_counter,
+            "StreamCounterBoard_PRO_JP.html": counter_pro,
+            "README_使い方_JP.html": guide_counter_pro,
+        },
+        "04_StreamVoteHype_PRO.zip": {
+            "StreamVoteHype_PRO_EN.html": vote_en_pro,
+            "README_HowToUse_EN.html": guide_en_vote,
+            "StreamVoteHype_PRO_JP.html": vote_pro,
+            "README_使い方_JP.html": guide_vote_pro,
+        },
+        "03_OBS_Streamer_CompletePack_PRO.zip": {
+            "StreamWheel_PRO_EN.html": wheel_en_pro,
+            "StreamCounterBoard_PRO_EN.html": counter_en_pro,
+            "StreamTickerRuleBoard_PRO_EN.html": ticker_en_pro,
+            "README_HowToUse_EN.html": guide_en_pack,
+            "StreamWheel_PRO_JP.html": wheel_pro,
+            "StreamCounterBoard_PRO_JP.html": counter_pro,
+            "StreamTickerRuleBoard_PRO_JP.html": ticker_pro,
+            "README_使い方_JP.html": guide_pack,
+        },
+    }
+    stripe_zip_sizes = {}
+    for zname, contents in stripe_zips.items():
+        zp = stripe_pro_dir / zname
+        write_zip(zp, contents)
+        stripe_zip_sizes[zname] = zp.stat().st_size
+
+    # Also export ONLY FREE editions to booth_release/free_open/ for public GitHub SEO repo
+    free_open_dir = RELEASE_DIR / "free_open"
+    (free_open_dir / "en").mkdir(parents=True, exist_ok=True)
+    (free_open_dir / "jp").mkdir(parents=True, exist_ok=True)
+    for fname, txt in (
+        ("StreamWheel_FREE_EN.html", wheel_en_free),
+        ("StreamCounterBoard_FREE_EN.html", counter_en_free),
+        ("StreamVoteHype_FREE_EN.html", vote_en_free),
+    ):
+        (free_open_dir / "en" / fname).write_text(txt, encoding="utf-8", newline="\n")
+    for fname, txt in (
+        ("StreamWheel_FREE_JP.html", wheel_free),
+        ("StreamCounterBoard_FREE_JP.html", counter_free),
+        ("StreamVoteHype_FREE_JP.html", vote_free),
+    ):
+        (free_open_dir / "jp" / fname).write_text(txt, encoding="utf-8", newline="\n")
+
     return {
         "zips": zip_sizes,
+        "stripe_bilingual_zips": stripe_zip_sizes,
         "thumbnails": sorted(p.name for p in THUMB_DIR.glob("*.png")),
         "gifs": gifs,
         "listing_guide": str(RELEASE_DIR / "BOOTH_LISTING_GUIDE.md"),
@@ -855,6 +996,7 @@ def build_all_booth_deliverables(booth_urls: dict | None = None) -> dict:
         ],
         "obs_guide_urls": guide_urls,
         "en_store_urls": en_urls,
+        "en_demo_urls": en_demo_urls,
     }
 
 
