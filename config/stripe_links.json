@@ -27,9 +27,15 @@
       "filename": "03_OBS_Streamer_CompletePack_PRO.zip"
     }
   },
-  "worker_base_url": "",
-  "wheel_usd": "",
-  "counter_usd": "",
-  "vote_usd": "",
-  "bundle_usd": ""
+  "worker_base_url": "https://streamtools-delivery.studyhelperproject.workers.dev",
+  "payment_link_ids": {
+    "wheel_usd": "plink_1Uls14E4Icrc3aH0e9wYP5zb",
+    "counter_usd": "plink_1Uls1CE4Icrc3aH0HwUpJzBS",
+    "vote_usd": "plink_1Uls1DE4Icrc3aH0i5x7Kq90",
+    "bundle_usd": "plink_1Uls1DE4Icrc3aH0QMMrHuaF"
+  },
+  "wheel_usd": "https://buy.stripe.com/00w9AT2jM8qx4Jw2wvew800",
+  "counter_usd": "https://buy.stripe.com/00w00j1fI0Y57VI0onew801",
+  "vote_usd": "https://buy.stripe.com/5kQ3cve2ubCJ5NAb31ew802",
+  "bundle_usd": "https://buy.stripe.com/00waEX8Ia36d2Bodb9ew803"
 }
