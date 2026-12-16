@@ -97,7 +97,7 @@ def build_stream_wheel_en_html(edition: str, buy_url: str) -> str:
     .demo-bar {{
       position: fixed; top: 0; left: 0; right: 0; z-index: 85;
       display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
-      padding: 8px 16px; background: rgba(6, 9, 17, 0.95);
+      padding: 8px 16px; background: rgba(6, 9, 17, 0.95); color: #f8fafc;
       border-bottom: 2px solid #fde047; font-size: 0.8rem;
     }}
     .demo-actions {{ display: flex; gap: 8px; }}
@@ -412,8 +412,8 @@ def build_stream_wheel_en_html(edition: str, buy_url: str) -> str:
         ctx.font = 'bold 14px sans-serif';
         ctx.shadowColor = 'rgba(0,0,0,0.8)';
         ctx.shadowBlur = 4;
-        const lbl = it.name.length > 16 ? it.name.slice(0, 15) + '…' : it.name;
-        ctx.fillText(lbl, rad - 16, 5);
+        const lbl = it.name.length > 14 ? it.name.slice(0, 13) + '…' : it.name;
+        ctx.fillText(lbl, rad - 12, 5, Math.max(40, rad * 0.54));
         ctx.restore();
         ang += slice;
       }});

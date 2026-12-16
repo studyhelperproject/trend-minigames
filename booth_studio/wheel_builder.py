@@ -658,7 +658,7 @@ __SHARED_SE_JS__
       const fontSize = items.length > 10 ? 15 : (items.length > 6 ? 18 : 21);
       ctx.font = `900 ${fontSize}px sans-serif`;
       const label = item.name.length > 11 ? item.name.slice(0, 10) + '…' : item.name;
-      ctx.fillText(label, r - 18, 0);
+      ctx.fillText(label, r - 14, 0, Math.max(50, r * 0.54));
       ctx.restore();
 
       startAngle = endAngle;
