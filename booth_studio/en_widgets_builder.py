@@ -9,13 +9,14 @@ Native English HTML5 OBS Browser Source Widgets Builder
 """
 
 import json
-from .common import SHARED_SE_JS, cf_demo_tracking_js, get_themes_json_en
+from .common import SHARED_SE_JS, cf_demo_tracking_js, get_rich_skins_json, get_themes_json_en
 
 
 def build_stream_wheel_en_html(edition: str, buy_url: str) -> str:
     is_pro = edition in ("pro", "demo")
     is_demo = edition == "demo"
     themes_json = get_themes_json_en(is_pro)
+    rich_skins_json = get_rich_skins_json(is_pro)
     badge = "LIVE DEMO (Full PRO)" if is_demo else ("PRO Edition" if is_pro else "FREE Edition")
     max_items = 999 if is_pro else 6
     tracking_html = cf_demo_tracking_js("en-demo-wheel") if is_demo else ""
@@ -145,6 +146,23 @@ def build_stream_wheel_en_html(edition: str, buy_url: str) -> str:
       transition: transform 0.05s;
     }}
     .pointer.kick {{ transform: translateX(-50%) rotate(-10deg); }}
+    .rich-outer-rim {{ position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; z-index: 3; display: none; }}
+    .rich-center-cap {{ position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 22%; height: auto; pointer-events: none; z-index: 4; display: none; filter: drop-shadow(0 4px 10px rgba(0,0,0,0.65)); }}
+    .rich-pointer {{ position: absolute; top: -4%; left: 50%; transform: translateX(-50%); height: 22%; width: auto; pointer-events: none; z-index: 6; display: none; filter: drop-shadow(0 4px 8px rgba(0,0,0,0.75)); transition: transform 0.06s ease; }}
+    .rich-pointer.kick {{ transform: translateX(-50%) rotate(-12deg); }}
+    .rich-spin-btn {{ background: transparent; border: none; padding: 0; cursor: pointer; display: none; align-items: center; justify-content: center; transition: transform 0.14s ease; }}
+    .rich-spin-btn img {{ height: 90px; width: auto; display: block; filter: drop-shadow(0 8px 18px rgba(0,0,0,0.55)); }}
+    .rich-spin-btn:hover {{ transform: scale(1.06); }}
+    .rich-spin-btn:disabled {{ opacity: 0.55; cursor: not-allowed; transform: none; }}
+    .rich-corner {{ position: absolute; width: 50px; height: 50px; pointer-events: none; z-index: 2; display: none; opacity: 0.92; }}
+    .rich-corner.c-tl {{ top: 8px; left: 8px; }}
+    .rich-corner.c-tr {{ top: 8px; right: 8px; transform: scaleX(-1); }}
+    .rich-corner.c-bl {{ bottom: 8px; left: 8px; transform: scaleY(-1); }}
+    .rich-corner.c-br {{ bottom: 8px; right: 8px; transform: scale(-1, -1); }}
+    .rich-banner-img {{ width: min(260px, 72%); height: auto; display: none; filter: drop-shadow(0 6px 16px rgba(0,0,0,0.7)); }}
+    .skin-pills {{ display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 10px; }}
+    .skin-pill {{ background: var(--card); color: var(--text); border: 1.5px solid var(--border); border-radius: 999px; padding: 4px 11px; font-size: 0.72rem; font-weight: 900; cursor: pointer; }}
+    .skin-pill.active {{ background: var(--accent); color: #fff; border-color: #fde047; }}
 
     .slot-box, .gacha-box {{
       display: none; min-height: 220px; border-radius: 18px; background: var(--card);
@@ -222,10 +240,17 @@ def build_stream_wheel_en_html(edition: str, buy_url: str) -> str:
 
   <div class="stage-wrap">
     <div class="widget-box">
+      <img class="rich-corner c-tl" id="rcTL" alt="" />
+      <img class="rich-corner c-tr" id="rcTR" alt="" />
+      <img class="rich-corner c-bl" id="rcBL" alt="" />
+      <img class="rich-corner c-br" id="rcBR" alt="" />
       <div class="w-title" id="wheelTitle">🎯 Subathon Challenge Wheel</div>
       <div class="wheel-area" id="wheelArea">
         <canvas id="wheelCanvas" width="380" height="380"></canvas>
         <div class="pointer" id="pointerArrow"></div>
+        <img class="rich-outer-rim" id="richOuterRim" alt="" />
+        <img class="rich-center-cap" id="richCenterCap" alt="" />
+        <img class="rich-pointer" id="richPointer" alt="" />
       </div>
       <div class="slot-box" id="slotBox">
         <div id="slotSub" style="font-size:0.86rem;color:var(--muted);font-weight:800;">Ready to Roll</div>
@@ -237,10 +262,13 @@ def build_stream_wheel_en_html(edition: str, buy_url: str) -> str:
       </div>
 
       <button class="spin-btn" id="btnSpin">🎡 SPIN NOW! (Space)</button>
+      <button class="rich-spin-btn" id="btnRichSpin" title="Spin Now (Space)"><img id="richSpinImg" alt="SPIN" /></button>
+      {''.join(['<div class="skin-pills"><button type="button" class="skin-pill" data-skin="gothic_roulette">💀 Gothic Death (AAA)</button><button type="button" class="skin-pill" data-skin="kawaii_crystal">💎 Kawaii Crystal (AAA)</button><button type="button" class="skin-pill" data-skin="neon_cyber">⚡ Neon Cyber</button></div>']) if is_demo else ''}
       <div class="hint-key">Press <strong>Space</strong> to spin • Press <strong>H</strong> to toggle clean Stream Mode</div>
 
       <div class="winner-overlay" id="winnerOverlay">
-        <span class="win-tag">🎉 WINNER SELECTED</span>
+        <img class="rich-banner-img" id="richBannerImg" alt="WINNER" />
+        <span class="win-tag" id="winTag">🎉 WINNER SELECTED</span>
         <div class="win-name" id="winName">Result</div>
         <button class="spin-btn" id="btnCloseWin" style="padding:9px 22px;font-size:0.9rem;">OK / Spin Again</button>
       </div>
@@ -261,16 +289,18 @@ def build_stream_wheel_en_html(edition: str, buy_url: str) -> str:
   <script>
     {SHARED_SE_JS}
     const IS_PRO = {'true' if is_pro else 'false'};
+    const IS_DEMO = {'true' if is_demo else 'false'};
     const MAX_ITEMS = {max_items};
     const THEMES = {themes_json};
+    const RICH_SKINS = {rich_skins_json};
     const PRESETS = {json.dumps(presets, ensure_ascii=False)};
-    const STORAGE_KEY = 'streamtools_wheel_en_v1_{edition}';
+    const STORAGE_KEY = IS_DEMO ? 'streamtools_wheel_en_demo_v2_rich' : 'streamtools_wheel_en_v1_{edition}';
     const sfx = new StreamSoundFX();
 
     let state = {{
       title: '🎯 Subathon Challenge Wheel',
       mode: 'wheel',
-      theme: 'neon_cyber',
+      theme: (IS_DEMO && RICH_SKINS.gothic_roulette) ? 'gothic_roulette' : 'neon_cyber',
       rawText: PRESETS['Subathon Wheel'],
       noRepeat: false,
       removed: [],
@@ -325,16 +355,40 @@ def build_stream_wheel_en_html(edition: str, buy_url: str) -> str:
       document.getElementById('wheelArea').style.display = state.mode === 'wheel' ? 'block' : 'none';
       document.getElementById('slotBox').style.display = state.mode === 'slot' ? 'flex' : 'none';
       document.getElementById('gachaBox').style.display = state.mode === 'gacha' ? 'flex' : 'none';
+
+      const skin = (IS_PRO && t.richSkin && RICH_SKINS[t.richSkin]) ? RICH_SKINS[t.richSkin] : null;
+      const rimEl = document.getElementById('richOuterRim');
+      const capEl = document.getElementById('richCenterCap');
+      const rPtrEl = document.getElementById('richPointer');
+      const cPtrEl = document.getElementById('pointerArrow');
+      const btnFlat = document.getElementById('btnSpin');
+      const btnRich = document.getElementById('btnRichSpin');
+      const rSpinImg = document.getElementById('richSpinImg');
+      const rBanner = document.getElementById('richBannerImg');
+      const winTag = document.getElementById('winTag');
+
+      if (skin && skin.outer_rim) {{ rimEl.src = skin.outer_rim; rimEl.style.display = 'block'; }} else {{ rimEl.style.display = 'none'; }}
+      if (skin && skin.center_cap) {{ capEl.src = skin.center_cap; capEl.style.display = 'block'; }} else {{ capEl.style.display = 'none'; }}
+      if (skin && skin.pointer) {{ rPtrEl.src = skin.pointer; rPtrEl.style.display = 'block'; cPtrEl.style.display = 'none'; }} else {{ rPtrEl.style.display = 'none'; cPtrEl.style.display = 'block'; }}
+      if (skin && skin.spin_btn) {{ rSpinImg.src = skin.spin_btn; btnRich.style.display = 'inline-flex'; btnFlat.style.display = 'none'; }} else {{ btnRich.style.display = 'none'; btnFlat.style.display = 'inline-block'; }}
+      if (skin && skin.banner_jackpot) {{ rBanner.src = skin.banner_jackpot; rBanner.style.display = 'block'; winTag.style.display = 'none'; }} else {{ rBanner.style.display = 'none'; winTag.style.display = 'inline-block'; }}
+      ['rcTL', 'rcTR', 'rcBL', 'rcBR'].forEach(cid => {{
+        const el = document.getElementById(cid);
+        if (skin && skin.corner_tl) {{ el.src = skin.corner_tl; el.style.display = 'block'; }} else {{ el.style.display = 'none'; }}
+      }});
+      document.querySelectorAll('.skin-pill').forEach(p => p.classList.toggle('active', p.dataset.skin === state.theme));
       drawWheel();
     }}
 
     function drawWheel() {{
       const cv = document.getElementById('wheelCanvas');
       const ctx = cv.getContext('2d');
-      const W = cv.width, H = cv.height, cx = W / 2, cy = H / 2, rad = W / 2 - 14;
+      const t = THEMES[state.theme] || THEMES.neon_cyber;
+      const skin = (IS_PRO && t.richSkin && RICH_SKINS[t.richSkin]) ? RICH_SKINS[t.richSkin] : null;
+      const W = cv.width, H = cv.height, cx = W / 2, cy = H / 2;
+      const rad = skin ? Math.round(cx * ((skin.innerRatio || 0.74) + 0.02)) : (W / 2 - 14);
       ctx.clearRect(0, 0, W, H);
       const items = parseItems();
-      const t = THEMES[state.theme] || THEMES.neon_cyber;
       const totalW = items.reduce((a, b) => a + b.weight, 0);
       let ang = state.rotation - Math.PI / 2;
 
@@ -364,23 +418,26 @@ def build_stream_wheel_en_html(edition: str, buy_url: str) -> str:
         ang += slice;
       }});
 
-      ctx.beginPath();
-      ctx.arc(cx, cy, 34, 0, Math.PI * 2);
-      ctx.fillStyle = '#0f172a';
-      ctx.fill();
-      ctx.lineWidth = 4;
-      ctx.strokeStyle = '#fde047';
-      ctx.stroke();
-      ctx.fillStyle = '#fde047';
-      ctx.font = '900 15px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('GO', cx, cy);
+      if (!skin || !skin.center_cap) {{
+        ctx.beginPath();
+        ctx.arc(cx, cy, 34, 0, Math.PI * 2);
+        ctx.fillStyle = '#0f172a';
+        ctx.fill();
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = '#fde047';
+        ctx.stroke();
+        ctx.fillStyle = '#fde047';
+        ctx.font = '900 15px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('GO', cx, cy);
+      }}
     }}
 
     function finishSpin(name) {{
       state.spinning = false;
       document.getElementById('btnSpin').disabled = false;
+      document.getElementById('btnRichSpin').disabled = false;
       document.getElementById('winName').textContent = name;
       document.getElementById('winnerOverlay').classList.add('show');
       sfx.fanfare();
@@ -396,6 +453,7 @@ def build_stream_wheel_en_html(edition: str, buy_url: str) -> str:
       if (window.boothTrack) window.boothTrack('play', 'en-wheel-' + state.mode);
       state.spinning = true;
       document.getElementById('btnSpin').disabled = true;
+      document.getElementById('btnRichSpin').disabled = true;
       document.getElementById('winnerOverlay').classList.remove('show');
       sfx.volume = state.volume / 100;
 
@@ -412,6 +470,7 @@ def build_stream_wheel_en_html(edition: str, buy_url: str) -> str:
         const t0 = performance.now();
         let lastSec = -1;
         const ptr = document.getElementById('pointerArrow');
+        const rPtr = document.getElementById('richPointer');
         function anim(now) {{
           const p = Math.min(1, (now - t0) / dur);
           const ease = 1 - Math.pow(1 - p, 3.5);
@@ -423,7 +482,8 @@ def build_stream_wheel_en_html(edition: str, buy_url: str) -> str:
             lastSec = sec;
             sfx.tick(540 + (1 - p) * 260);
             ptr.classList.add('kick');
-            setTimeout(() => ptr.classList.remove('kick'), 55);
+            rPtr.classList.add('kick');
+            setTimeout(() => {{ ptr.classList.remove('kick'); rPtr.classList.remove('kick'); }}, 55);
           }}
           if (p < 1) requestAnimationFrame(anim);
           else finishSpin(picked.item.name);
@@ -491,6 +551,19 @@ def build_stream_wheel_en_html(edition: str, buy_url: str) -> str:
     }};
     document.getElementById('inpVol').oninput = e => {{ state.volume = Number(e.target.value); document.getElementById('volLbl').textContent = state.volume + '%'; saveState(); }};
     document.getElementById('btnSpin').onclick = runSpin;
+    document.getElementById('btnRichSpin').onclick = runSpin;
+    document.querySelectorAll('.skin-pill').forEach(pill => {{
+      pill.onclick = () => {{
+        const sk = pill.dataset.skin;
+        if (!THEMES[sk]) return;
+        state.theme = sk;
+        selTheme.value = sk;
+        saveState();
+        applyTheme();
+        sfx.click();
+        if (window.boothTrack) window.boothTrack('play', 'en-wheel-skin-' + sk);
+      }};
+    }});
     document.getElementById('gachaOrb').onclick = runSpin;
     document.getElementById('btnCloseWin').onclick = () => {{ document.getElementById('winnerOverlay').classList.remove('show'); drawWheel(); }};
     document.getElementById('btnDrawer').onclick = () => {{ const o = document.getElementById('drawer').classList.toggle('open'); document.body.classList.toggle('drawer-open', o); }};

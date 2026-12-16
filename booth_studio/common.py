@@ -7,6 +7,7 @@ OBS配信者向けBOOTHデジタル商品 共通テーマ・WebAudio効果音・
 """
 
 import json
+from pathlib import Path
 
 CLOUDFLARE_BEACON_HTML = (
     "<!-- Cloudflare Web Analytics -->"
@@ -127,6 +128,36 @@ THEMES = {
         "wheel": ["#38bdf8", "#818cf8", "#34d399", "#fbbf24", "#f472b6", "#fb7185", "#2dd4bf", "#a78bfa"],
         "glow": "0 8px 32px rgba(0, 0, 0, 0.35)",
         "font": "'Hiragino Kaku Gothic ProN', 'Meiryo', sans-serif",
+    },
+    "gothic_roulette": {
+        "name": "ダークゴシック ★リッチ素材",
+        "pro": True,
+        "richSkin": "gothic_roulette",
+        "bg": "rgba(14, 12, 16, 0.94)",
+        "card": "rgba(24, 20, 26, 0.96)",
+        "border": "#a17a46",
+        "accent": "#b91c1c",
+        "accent2": "#d4af37",
+        "text": "#f5efe6",
+        "muted": "#b8a898",
+        "wheel": ["#991b1b", "#1e293b", "#7c2d12", "#334155", "#b91c1c", "#27272a", "#92400e", "#3f3f46"],
+        "glow": "0 0 32px rgba(185, 28, 28, 0.42)",
+        "font": "'Yu Mincho', 'Hiragino Mincho ProN', serif",
+    },
+    "kawaii_crystal": {
+        "name": "ゆめかわクリスタル ★リッチ素材",
+        "pro": True,
+        "richSkin": "kawaii_crystal",
+        "bg": "rgba(255, 240, 248, 0.94)",
+        "card": "rgba(255, 255, 255, 0.96)",
+        "border": "#e5b887",
+        "accent": "#f472b6",
+        "accent2": "#c084fc",
+        "text": "#4a2545",
+        "muted": "#9d6b8a",
+        "wheel": ["#ff85b3", "#c4b5fd", "#7dd3fc", "#fcd34d", "#6ee7b7", "#fda4af", "#f9a8d4", "#a5f3fc"],
+        "glow": "0 10px 30px rgba(244, 114, 182, 0.35)",
+        "font": "'Hiragino Maru Gothic ProN', 'Yu Gothic', 'Meiryo', sans-serif",
     },
 }
 
@@ -298,7 +329,18 @@ THEME_EN_NAMES = {
     "dark_luxury": "Dark Luxury",
     "pop_comic": "Pop Comic",
     "minimal_glass": "Minimal Glass",
+    "gothic_roulette": "Gothic Death Roulette ★AAA",
+    "kawaii_crystal": "Kawaii Pastel Crystal ★AAA",
 }
+
+
+def get_rich_skins_json(is_pro: bool) -> str:
+    if not is_pro:
+        return "{}"
+    p = Path(__file__).resolve().parent / "rich_skins_data.json"
+    if p.exists():
+        return p.read_text(encoding="utf-8")
+    return "{}"
 
 
 def get_themes_json(is_pro: bool) -> str:

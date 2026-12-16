@@ -6,13 +6,14 @@ BOOTH商品①: StreamWheel (配信用カスタム抽選ルーレット＆スロ
 """
 
 import json
-from .common import SHARED_SE_JS, cf_demo_tracking_js, get_themes_json
+from .common import SHARED_SE_JS, cf_demo_tracking_js, get_rich_skins_json, get_themes_json
 
 
 def build_stream_wheel_html(variant: str = "pro", booth_shop_url: str = "#booth-shop") -> str:
     is_pro = variant in ("pro", "demo")
     is_demo = variant == "demo"
     themes_json = get_themes_json(is_pro=is_pro)
+    rich_skins_json = get_rich_skins_json(is_pro=is_pro)
     edition_badge = "LIVE DEMO (全機能体験)" if is_demo else ("PRO版" if is_pro else "FREEお試し版")
     max_items = 999 if is_pro else 6
     tracking_html = cf_demo_tracking_js("booth-wheel") if is_demo else ""
@@ -156,6 +157,46 @@ def build_stream_wheel_html(variant: str = "pro", booth_shop_url: str = "#booth-
       transition: transform 0.06s ease;
     }
     .pointer-arrow.kick { transform: translateX(-50%) rotate(-14deg); }
+    .rich-outer-rim {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      object-fit: contain; pointer-events: none; z-index: 3; display: none;
+    }
+    .rich-center-cap {
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      width: 22%; height: auto; pointer-events: none; z-index: 4; display: none;
+      filter: drop-shadow(0 4px 10px rgba(0,0,0,0.65));
+    }
+    .rich-pointer {
+      position: absolute; top: -4%; left: 50%; transform: translateX(-50%);
+      height: 22%; width: auto; pointer-events: none; z-index: 6; display: none;
+      filter: drop-shadow(0 4px 8px rgba(0,0,0,0.75));
+      transition: transform 0.06s ease;
+    }
+    .rich-pointer.kick { transform: translateX(-50%) rotate(-12deg); }
+    .rich-spin-btn {
+      background: transparent; border: none; padding: 0; cursor: pointer;
+      display: none; align-items: center; justify-content: center;
+      transition: transform 0.14s ease, filter 0.14s ease;
+    }
+    .rich-spin-btn img { height: 92px; width: auto; display: block; filter: drop-shadow(0 8px 18px rgba(0,0,0,0.55)); }
+    .rich-spin-btn:hover { transform: scale(1.06); }
+    .rich-spin-btn:active { transform: scale(0.96); }
+    .rich-spin-btn:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+    .rich-corner {
+      position: absolute; width: 52px; height: 52px; pointer-events: none; z-index: 2; display: none; opacity: 0.92;
+    }
+    .rich-corner.c-tl { top: 8px; left: 8px; }
+    .rich-corner.c-tr { top: 8px; right: 8px; transform: scaleX(-1); }
+    .rich-corner.c-bl { bottom: 8px; left: 8px; transform: scaleY(-1); }
+    .rich-corner.c-br { bottom: 8px; right: 8px; transform: scale(-1, -1); }
+    .rich-banner-img { width: min(260px, 72%); height: auto; margin-bottom: 10px; display: none; filter: drop-shadow(0 6px 16px rgba(0,0,0,0.7)); }
+    .skin-pills { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 10px; }
+    .skin-pill {
+      background: var(--card); color: var(--text); border: 1.5px solid var(--border);
+      border-radius: 999px; padding: 4px 11px; font-size: 0.72rem; font-weight: 900; cursor: pointer;
+      transition: transform 0.12s, background 0.15s;
+    }
+    .skin-pill.active { background: var(--accent); color: #fff; border-color: #fde047; }
 
     /* Slot Mode */
     .slot-stage {
@@ -306,6 +347,10 @@ __DEMO_BAR_HTML__
 
   <div class="stage-wrap">
     <div class="widget-box" id="widgetBox">
+      <img class="rich-corner c-tl" id="rcTL" alt="" />
+      <img class="rich-corner c-tr" id="rcTR" alt="" />
+      <img class="rich-corner c-bl" id="rcBL" alt="" />
+      <img class="rich-corner c-br" id="rcBR" alt="" />
       <div class="widget-header">
         <div class="title-pill"><span id="displayTitle">🎯 企画ルーレット</span></div>
         <span class="mode-badge" id="modeBadge">WHEEL</span>
@@ -313,7 +358,10 @@ __DEMO_BAR_HTML__
 
       <div class="wheel-stage" id="wheelStage">
         <div class="pointer-arrow" id="pointerArrow"></div>
+        <img class="rich-pointer" id="richPointer" alt="" />
         <canvas id="wheelCanvas" width="520" height="520"></canvas>
+        <img class="rich-outer-rim" id="richOuterRim" alt="" />
+        <img class="rich-center-cap" id="richCenterCap" alt="" />
       </div>
 
       <div class="slot-stage" id="slotStage">
@@ -327,9 +375,12 @@ __DEMO_BAR_HTML__
       </div>
 
       <button class="spin-btn" id="btnSpin">▶ 抽選スタート！(Space)</button>
+      <button class="rich-spin-btn" id="btnRichSpin" title="抽選スタート (Space)"><img id="richSpinImg" alt="SPIN" /></button>
+      __DEMO_SKIN_PILLS__
 
       <div class="winner-overlay" id="winnerOverlay">
-        <div class="winner-label">🎉 RESULT / 当選結果 🎉</div>
+        <img class="rich-banner-img" id="richBannerImg" alt="WINNER" />
+        <div class="winner-label" id="winnerLabel">🎉 RESULT / 当選結果 🎉</div>
         <div class="winner-value" id="winnerValue">---</div>
         <button class="winner-close" id="btnCloseWinner">OK（閉じる）</button>
       </div>
@@ -401,15 +452,17 @@ __SHARED_SE_JS__
 
 (function() {
   const IS_PRO = __IS_PRO_BOOL__;
+  const IS_DEMO = __IS_DEMO_BOOL__;
   const MAX_ITEMS = __MAX_ITEMS__;
   const THEMES = __THEMES_JSON__;
+  const RICH_SKINS = __RICH_SKINS_JSON__;
   const PRESETS = __PRESETS_JSON__;
-  const STORAGE_KEY = 'streamwheel_state_v1_' + (IS_PRO ? 'pro' : 'free');
+  const STORAGE_KEY = IS_DEMO ? 'streamwheel_demo_v2_rich' : ('streamwheel_state_v1_' + (IS_PRO ? 'pro' : 'free'));
   const sfx = new StreamSoundFX();
 
   const state = {
     title: '🎯 企画ルーレット',
-    theme: 'neon_cyber',
+    theme: IS_DEMO && RICH_SKINS.gothic_roulette ? 'gothic_roulette' : 'neon_cyber',
     mode: 'wheel',
     bg: '__INIT_BODY_CLASS__',
     volume: 45,
@@ -481,6 +534,66 @@ __SHARED_SE_JS__
     document.getElementById('gachaStage').style.display = state.mode === 'gacha' ? 'flex' : 'none';
     const modeNames = { wheel: 'WHEEL', slot: 'SLOT', gacha: 'GACHA' };
     document.getElementById('modeBadge').textContent = modeNames[state.mode] || 'WHEEL';
+
+    const skin = (IS_PRO && t.richSkin && RICH_SKINS[t.richSkin]) ? RICH_SKINS[t.richSkin] : null;
+    const rimEl = document.getElementById('richOuterRim');
+    const capEl = document.getElementById('richCenterCap');
+    const rPtrEl = document.getElementById('richPointer');
+    const cPtrEl = document.getElementById('pointerArrow');
+    const btnFlat = document.getElementById('btnSpin');
+    const btnRich = document.getElementById('btnRichSpin');
+    const rSpinImg = document.getElementById('richSpinImg');
+    const rBanner = document.getElementById('richBannerImg');
+    const wLabel = document.getElementById('winnerLabel');
+
+    if (skin && skin.outer_rim) {
+      rimEl.src = skin.outer_rim;
+      rimEl.style.display = 'block';
+    } else {
+      rimEl.style.display = 'none';
+    }
+    if (skin && skin.center_cap) {
+      capEl.src = skin.center_cap;
+      capEl.style.display = 'block';
+    } else {
+      capEl.style.display = 'none';
+    }
+    if (skin && skin.pointer) {
+      rPtrEl.src = skin.pointer;
+      rPtrEl.style.display = 'block';
+      cPtrEl.style.display = 'none';
+    } else {
+      rPtrEl.style.display = 'none';
+      cPtrEl.style.display = 'block';
+    }
+    if (skin && skin.spin_btn) {
+      rSpinImg.src = skin.spin_btn;
+      btnRich.style.display = 'inline-flex';
+      btnFlat.style.display = 'none';
+    } else {
+      btnRich.style.display = 'none';
+      btnFlat.style.display = 'block';
+    }
+    if (skin && skin.banner_jackpot) {
+      rBanner.src = skin.banner_jackpot;
+      rBanner.style.display = 'block';
+      wLabel.style.display = 'none';
+    } else {
+      rBanner.style.display = 'none';
+      wLabel.style.display = 'block';
+    }
+    ['rcTL', 'rcTR', 'rcBL', 'rcBR'].forEach(cid => {
+      const el = document.getElementById(cid);
+      if (skin && skin.corner_tl) {
+        el.src = skin.corner_tl;
+        el.style.display = 'block';
+      } else {
+        el.style.display = 'none';
+      }
+    });
+    document.querySelectorAll('.skin-pill').forEach(p => {
+      p.classList.toggle('active', p.dataset.skin === state.theme);
+    });
     drawWheel();
   }
 
@@ -490,31 +603,34 @@ __SHARED_SE_JS__
   function drawWheel() {
     const items = parseItems();
     const t = THEMES[state.theme] || THEMES.neon_cyber;
+    const skin = (IS_PRO && t.richSkin && RICH_SKINS[t.richSkin]) ? RICH_SKINS[t.richSkin] : null;
     const totalW = items.reduce((a, b) => a + b.weight, 0);
     const cx = canvas.width / 2;
     const cy = canvas.height / 2;
-    const r = cx - 22;
+    const r = skin ? Math.round(cx * ((skin.innerRatio || 0.74) + 0.02)) : (cx - 22);
 
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-    // Outer decorative ring
-    ctx.beginPath();
-    ctx.arc(cx, cy, r + 12, 0, Math.PI * 2);
-    ctx.fillStyle = t.card;
-    ctx.fill();
-    ctx.lineWidth = 6;
-    ctx.strokeStyle = t.border;
-    ctx.stroke();
-
-    // Rim lights
-    for (let i = 0; i < 16; i++) {
-      const a = (i / 16) * Math.PI * 2;
-      const lx = cx + Math.cos(a) * (r + 6);
-      const ly = cy + Math.sin(a) * (r + 6);
+    if (!skin) {
+      // Outer decorative ring (vector CSS themes)
       ctx.beginPath();
-      ctx.arc(lx, ly, 4, 0, Math.PI * 2);
-      ctx.fillStyle = (i + Math.floor(state.rotation * 4)) % 2 === 0 ? '#fde047' : '#ffffff';
+      ctx.arc(cx, cy, r + 12, 0, Math.PI * 2);
+      ctx.fillStyle = t.card;
       ctx.fill();
+      ctx.lineWidth = 6;
+      ctx.strokeStyle = t.border;
+      ctx.stroke();
+
+      // Rim lights
+      for (let i = 0; i < 16; i++) {
+        const a = (i / 16) * Math.PI * 2;
+        const lx = cx + Math.cos(a) * (r + 6);
+        const ly = cy + Math.sin(a) * (r + 6);
+        ctx.beginPath();
+        ctx.arc(lx, ly, 4, 0, Math.PI * 2);
+        ctx.fillStyle = (i + Math.floor(state.rotation * 4)) % 2 === 0 ? '#fde047' : '#ffffff';
+        ctx.fill();
+      }
     }
 
     let startAngle = state.rotation - Math.PI / 2;
@@ -548,19 +664,21 @@ __SHARED_SE_JS__
       startAngle = endAngle;
     });
 
-    // Center hub
-    ctx.beginPath();
-    ctx.arc(cx, cy, 34, 0, Math.PI * 2);
-    ctx.fillStyle = t.card;
-    ctx.fill();
-    ctx.lineWidth = 4;
-    ctx.strokeStyle = t.border;
-    ctx.stroke();
-    ctx.fillStyle = '#fde047';
-    ctx.font = '900 18px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('GO', cx, cy + 1);
+    if (!skin || !skin.center_cap) {
+      // Center hub
+      ctx.beginPath();
+      ctx.arc(cx, cy, 34, 0, Math.PI * 2);
+      ctx.fillStyle = t.card;
+      ctx.fill();
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = t.border;
+      ctx.stroke();
+      ctx.fillStyle = '#fde047';
+      ctx.font = '900 18px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('GO', cx, cy + 1);
+    }
   }
 
   function pickWeighted(items) {
@@ -576,6 +694,7 @@ __SHARED_SE_JS__
   function finishSpin(winnerName) {
     state.spinning = false;
     document.getElementById('btnSpin').disabled = false;
+    document.getElementById('btnRichSpin').disabled = false;
     document.getElementById('winnerValue').textContent = winnerName;
     document.getElementById('winnerOverlay').classList.add('show');
     sfx.fanfare();
@@ -608,6 +727,7 @@ __SHARED_SE_JS__
 
     state.spinning = true;
     document.getElementById('btnSpin').disabled = true;
+    document.getElementById('btnRichSpin').disabled = true;
     document.getElementById('winnerOverlay').classList.remove('show');
     sfx.volume = state.volume / 100;
 
@@ -625,6 +745,7 @@ __SHARED_SE_JS__
       const t0 = performance.now();
       let lastSector = -1;
       const ptr = document.getElementById('pointerArrow');
+      const rPtr = document.getElementById('richPointer');
 
       function anim(now) {
         const p = Math.min(1, (now - t0) / dur);
@@ -638,7 +759,8 @@ __SHARED_SE_JS__
           lastSector = curSector;
           sfx.tick(520 + (1 - p) * 280);
           ptr.classList.add('kick');
-          setTimeout(() => ptr.classList.remove('kick'), 55);
+          rPtr.classList.add('kick');
+          setTimeout(() => { ptr.classList.remove('kick'); rPtr.classList.remove('kick'); }, 55);
         }
         if (p < 1) requestAnimationFrame(anim);
         else finishSpin(picked.item.name);
@@ -744,6 +866,19 @@ __SHARED_SE_JS__
     });
 
     document.getElementById('btnSpin').addEventListener('click', runSpin);
+    document.getElementById('btnRichSpin').addEventListener('click', runSpin);
+    document.querySelectorAll('.skin-pill').forEach(pill => {
+      pill.addEventListener('click', () => {
+        const sk = pill.dataset.skin;
+        if (!THEMES[sk]) return;
+        state.theme = sk;
+        selTheme.value = sk;
+        saveState();
+        applyTheme();
+        sfx.click();
+        if (window.boothTrack) window.boothTrack('play', 'booth-wheel-skin-' + sk);
+      });
+    });
     document.getElementById('gachaOrb').addEventListener('click', runSpin);
     document.getElementById('btnCloseWinner').addEventListener('click', () => {
       document.getElementById('winnerOverlay').classList.remove('show');
@@ -800,6 +935,16 @@ __TRACKING_HTML__
         else ""
     )
 
+    demo_skin_pills = (
+        """<div class="skin-pills">
+        <button type="button" class="skin-pill" data-skin="gothic_roulette">💀 ゴシック (AAA素材)</button>
+        <button type="button" class="skin-pill" data-skin="kawaii_crystal">💎 ゆめかわクリスタル (AAA素材)</button>
+        <button type="button" class="skin-pill" data-skin="neon_cyber">⚡ ネオンサイバー</button>
+      </div>"""
+        if is_demo
+        else ""
+    )
+
     replacements = {
         "__EDITION_BADGE__": edition_badge,
         "__BODY_BG__": "#090d16" if is_demo else "transparent",
@@ -809,6 +954,7 @@ __TRACKING_HTML__
         "__CTRL_TOP__": "54px" if is_demo else "14px",
         "__DRAWER_TOP__": "96px" if is_demo else "54px",
         "__DEMO_BAR_HTML__": demo_bar_html,
+        "__DEMO_SKIN_PILLS__": demo_skin_pills,
         "__EXTRA_MODES__": extra_modes,
         "__PRESET_ROW__": preset_row,
         "__WEIGHT_HINT__": " / 確率比率は「項目名,重み」" if is_pro else "",
@@ -817,7 +963,9 @@ __TRACKING_HTML__
         "__PRO_UPSELL_HTML__": pro_upsell_html,
         "__SHARED_SE_JS__": SHARED_SE_JS,
         "__IS_PRO_BOOL__": "true" if is_pro else "false",
+        "__IS_DEMO_BOOL__": "true" if is_demo else "false",
         "__THEMES_JSON__": themes_json,
+        "__RICH_SKINS_JSON__": rich_skins_json,
         "__PRESETS_JSON__": json.dumps(presets, ensure_ascii=False),
         "__TRACKING_HTML__": tracking_html,
     }

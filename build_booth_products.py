@@ -131,24 +131,44 @@ def make_wheel_thumbnail(out_path: Path) -> None:
     d.text((76, 178), "StreamWheel PRO", font=_font(68), fill=(255, 255, 255))
     d.text((76, 262), "配信用カスタム抽選ルーレット＆スロット・ガチャ", font=_font(38), fill=(0, 240, 255))
 
-    # Draw crisp colorful wheel graphic on left
-    cx, cy, r = 370, 620, 250
-    d.ellipse([cx - r - 18, cy - r - 18, cx + r + 18, cy + r + 18], fill=(18, 26, 48), outline=(0, 240, 255), width=8)
+    # Draw crisp colorful wheel graphic on left + composite sculpted AAA rim if available
+    cx, cy, r = 360, 625, 200
     colors = [(255, 42, 133), (0, 194, 255), (139, 92, 246), (16, 185, 129), (245, 158, 11), (236, 72, 153)]
     for i, col in enumerate(colors):
         a0 = i * 60 - 90
         a1 = (i + 1) * 60 - 90
-        d.pieslice([cx - r, cy - r, cx + r, cy + r], start=a0, end=a1, fill=col, outline=(255, 255, 255), width=4)
-    d.ellipse([cx - 52, cy - 52, cx + 52, cy + 52], fill=(15, 23, 42), outline=(253, 224, 71), width=6)
-    d.text((cx - 28, cy - 22), "GO", font=_font(34), fill=(253, 224, 71))
-    d.polygon([(cx - 24, cy - r - 28), (cx + 24, cy - r - 28), (cx, cy - r + 24)], fill=(255, 42, 133))
+        d.pieslice([cx - r, cy - r, cx + r, cy + r], start=a0, end=a1, fill=col, outline=(255, 255, 255), width=3)
+
+    rich_dir = BASE_DIR / "assets_rich" / "gothic_roulette"
+    if (rich_dir / "outer_rim.png").exists():
+        img_rgba = img.convert("RGBA")
+        box_sz = 520
+        rim = Image.open(rich_dir / "outer_rim.png").convert("RGBA").resize((box_sz, box_sz), Image.Resampling.LANCZOS)
+        img_rgba.alpha_composite(rim, (cx - box_sz // 2, cy - box_sz // 2))
+        if (rich_dir / "center_cap.png").exists():
+            cap = Image.open(rich_dir / "center_cap.png").convert("RGBA")
+            cw = 116
+            ch = int(cap.height * (cw / cap.width))
+            img_rgba.alpha_composite(cap.resize((cw, ch), Image.Resampling.LANCZOS), (cx - cw // 2, cy - ch // 2))
+        if (rich_dir / "pointer.png").exists():
+            ptr = Image.open(rich_dir / "pointer.png").convert("RGBA")
+            ph = 96
+            pw = max(24, int(ptr.width * (ph / ptr.height)))
+            img_rgba.alpha_composite(ptr.resize((pw, ph), Image.Resampling.LANCZOS), (cx - pw // 2, cy - box_sz // 2 - 14))
+        img = img_rgba.convert("RGB")
+        d = ImageDraw.Draw(img)
+    else:
+        d.ellipse([cx - r - 18, cy - r - 18, cx + r + 18, cy + r + 18], outline=(0, 240, 255), width=8)
+        d.ellipse([cx - 52, cy - 52, cx + 52, cy + 52], fill=(15, 23, 42), outline=(253, 224, 71), width=6)
+        d.text((cx - 28, cy - 22), "GO", font=_font(34), fill=(253, 224, 71))
+        d.polygon([(cx - 24, cy - r - 28), (cx + 24, cy - r - 28), (cx, cy - r + 24)], fill=(255, 42, 133))
 
     # Feature list on right
     features = [
         "3種類の抽選演出を搭載",
         "・ホイール / スロット / ガチャ",
-        "統一デザイン 全8テーマ",
-        "・ネオン / パステル / 和風 等",
+        "リッチ装飾2種＋全8テーマ",
+        "・ゴシック＋ゆめかわクリスタル",
         "重み付け確率＆重複なし除外",
         "・罰ゲーム / 歌枠プリセット付",
         "WebAudio効果音＋紙吹雪演出",
@@ -241,7 +261,7 @@ def make_themes_gallery_image(out_path: Path) -> None:
     d.text((84, 76), "全ツール共通・切り替え可能な全8デザインテーマ", font=_font(44), fill=(253, 224, 71))
     d.text((84, 138), "ワンクリックで配信の世界観（サイバー・パステル・和風・レトロ等）を統一！", font=_font(28), fill=(203, 213, 225))
 
-    items = list(THEMES.items())
+    items = [(k, t) for k, t in THEMES.items() if not t.get("richSkin")]
     for idx, (k, t) in enumerate(items):
         col_i = idx % 2
         row_i = idx // 2
