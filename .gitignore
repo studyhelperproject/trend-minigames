@@ -3,5 +3,8 @@
 booth_release/*.zip
 booth_release/stripe_pro/
 booth_release/free_open/
+booth_release/videos/
+config/youtube_client_secret.json
+config/youtube_token.json
 __pycache__/
 booth_studio/__pycache__/

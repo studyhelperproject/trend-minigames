@@ -54,6 +54,7 @@ def build_stream_wheel_html(variant: str = "pro", booth_shop_url: str = "#booth-
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>StreamWheel __EDITION_BADGE__ | OBS透過・配信用カスタム抽選ルーレット</title>
+  __OG_META__
   <style>
     :root {
       --bg: rgba(10, 14, 28, 0.90);
@@ -968,6 +969,19 @@ __TRACKING_HTML__
         "__RICH_SKINS_JSON__": rich_skins_json,
         "__PRESETS_JSON__": json.dumps(presets, ensure_ascii=False),
         "__TRACKING_HTML__": tracking_html,
+        "__OG_META__": (
+            """<meta property="og:type" content="website" />
+  <meta property="og:title" content="StreamWheel LIVE DEMO | OBS透過＆効果音付きAAA配信ルーレット" />
+  <meta property="og:description" content="OBSブラウザソースにローカルHTMLをドラッグするだけ！ゴシック＆VTuberクリスタルAAAスキン＋効果音内蔵・無料体験デモ。" />
+  <meta property="og:url" content="https://studyhelperproject.github.io/trend-minigames/booth-demo/wheel/" />
+  <meta property="og:image" content="https://studyhelperproject.github.io/trend-minigames/ogp/streamwheel-aaa.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="StreamWheel LIVE DEMO | OBS透過＆効果音付きAAA配信ルーレット" />
+  <meta name="twitter:description" content="OBSにローカルHTMLをドラッグするだけ！ゴシック＆クリスタルAAAスキン＋WebAudio効果音付き配信ルーレット無料デモ。" />
+  <meta name="twitter:image" content="https://studyhelperproject.github.io/trend-minigames/ogp/streamwheel-aaa.png" />"""
+            if is_demo
+            else ""
+        ),
     }
     for k, v in replacements.items():
         html = html.replace(k, v)

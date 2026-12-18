@@ -53,111 +53,135 @@ def _save_gif(frames: list, out_path: Path, durations: list) -> dict:
 
 
 def make_wheel_demo_gif(out_path: Path) -> dict:
-    W = 720
-    base = _obs_checker_bg(W)
-    f_badge = _font(20)
-    f_title = _font(32)
-    f_sub = _font(20)
-    f_slice = _font(19)
-    f_win = _font(28)
-    f_go = _font(24)
+    from booth_studio.video_builder import (
+        _build_wheel_disc,
+        _fit_rgba,
+        _load_rgba,
+        _paste_center,
+        _text_centered,
+    )
 
-    segments = [
-        ("歌枠リクエスト", (255, 42, 133)),
-        ("罰ゲーム:語尾猫", (0, 194, 255)),
-        ("視聴者参加枠", (139, 92, 246)),
-        ("ホラゲー1枠", (16, 185, 129)),
-        ("セリフ読み上げ", (245, 158, 11)),
-        ("もう1回スピン!", (236, 72, 153)),
+    W = 720
+    base_g = _obs_checker_bg(W, (12, 14, 24), (19, 23, 38)).convert("RGBA")
+    base_k = _obs_checker_bg(W, (26, 20, 44), (36, 26, 58)).convert("RGBA")
+    f_badge = _font(19)
+    f_title = _font(28)
+    f_sub = _font(18)
+    f_slice = _font(17)
+    f_win = _font(24)
+
+    g_segs = [
+        ("デス数+1", (139, 30, 47)),
+        ("武器縛り", (75, 29, 63)),
+        ("セーフ!", (42, 67, 58)),
+        ("語尾プレイ", (120, 53, 15)),
+        ("倍プッシュ", (88, 28, 135)),
+        ("神救済", (153, 27, 27)),
     ]
-    n = len(segments)
-    seg_deg = 360.0 / n
+    k_segs = [
+        ("歌枠1曲!", (244, 114, 182)),
+        ("語尾にゃん", (167, 139, 250)),
+        ("スクショ枠", (56, 189, 248)),
+        ("神引き!", (251, 146, 60)),
+        ("セリフ枠", (232, 121, 249)),
+        ("もう1回!", (52, 211, 153)),
+    ]
+
+    r = 165
+    disc_g = _build_wheel_disc(g_segs, r, (230, 180, 110), f_slice)
+    disc_k = _build_wheel_disc(k_segs, r, (255, 240, 248), f_slice)
+
+    g_rim = _fit_rgba(_load_rgba("gothic_roulette", "outer_rim.png"), 450, 450)
+    g_cap = _fit_rgba(_load_rgba("gothic_roulette", "center_cap.png"), 96, 96)
+    g_ptr = _fit_rgba(_load_rgba("gothic_roulette", "pointer.png"), 40, 102)
+    g_banner = _fit_rgba(_load_rgba("gothic_roulette", "banner_jackpot.png"), 290, 130)
+    g_tl = _fit_rgba(_load_rgba("gothic_roulette", "corner_tl.png"), 88, 88)
+    g_tr = g_tl.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+    g_bl = g_tl.transpose(Image.Transpose.FLIP_TOP_BOTTOM)
+    g_br = g_tr.transpose(Image.Transpose.FLIP_TOP_BOTTOM)
+
+    k_rim = _fit_rgba(_load_rgba("kawaii_crystal", "outer_rim.png"), 428, 428)
+    k_cap = _fit_rgba(_load_rgba("kawaii_crystal", "center_cap.png"), 102, 102)
+    k_ptr = _fit_rgba(_load_rgba("kawaii_crystal", "pointer.png"), 56, 108)
+
+    confetti_seeds = [
+        (i * 47 % 560 + 80, (i * 29) % 140 + 180, ((i % 7) - 3) * 10, 16 + (i % 5) * 6, k_segs[i % 6][1])
+        for i in range(24)
+    ]
 
     frames = []
     durations = []
-
-    # 24 spin frames (ease-out cubic) + 12 celebration frames
-    total_spin = 24
+    spin_steps = 11
+    win_steps = 5
     start_angle = -90.0
-    # Stop so segment 0 ("歌枠リクエスト") lands cleanly at top pointer (-90 deg)
-    # Segment 0 spans [rot, rot + 60]; center at rot + 30 = -90 => rot = -120 + 720 = 600
-    target_delta = 720.0 - 30.0  # lands right in the middle of segment 0
+    target_delta = 690.0  # -90 + 690 = 600 = -120deg -> segment 0 centered at top
+    cx, cy = 360, 368
 
-    confetti_seeds = [
-        (i * 47 % 560 + 80, (i * 29) % 140 + 160, ((i % 7) - 3) * 7, 14 + (i % 5) * 4, segments[i % n][1])
-        for i in range(28)
-    ]
+    for phase in range(2):
+        is_kawaii = phase == 1
+        segs = k_segs if is_kawaii else g_segs
+        disc = disc_k if is_kawaii else disc_g
+        rim = k_rim if is_kawaii else g_rim
+        cap = k_cap if is_kawaii else g_cap
+        ptr = k_ptr if is_kawaii else g_ptr
+        skin_tag = "SKIN: KAWAII CRYSTAL" if is_kawaii else "SKIN: GOTHIC ROULETTE"
 
-    for idx in range(total_spin + 12):
-        img = base.copy()
-        d = ImageDraw.Draw(img)
+        for idx in range(spin_steps + win_steps):
+            img = (base_k if is_kawaii else base_g).copy()
+            d = ImageDraw.Draw(img)
+            border_col = (244, 114, 182, 235) if is_kawaii else (217, 170, 90, 235)
+            d.rounded_rectangle([16, 16, W - 16, W - 16], radius=24, outline=border_col, width=4)
 
-        # Outer frame
-        d.rounded_rectangle([18, 18, W - 18, W - 18], radius=24, outline=(0, 240, 255), width=4)
+            if not is_kawaii:
+                img.alpha_composite(g_tl, (20, 20))
+                img.alpha_composite(g_tr, (W - 20 - g_tr.width, 20))
+                img.alpha_composite(g_bl, (20, W - 20 - g_bl.height))
+                img.alpha_composite(g_br, (W - 20 - g_br.width, W - 20 - g_br.height))
 
-        # Header
-        d.rounded_rectangle([38, 36, 326, 76], radius=18, fill=(255, 42, 133))
-        d.text((54, 44), "OBS透過・WebAudio SE付", font=f_badge, fill=(255, 255, 255))
-        d.rounded_rectangle([518, 36, 682, 76], radius=18, fill=(250, 204, 21))
-        d.text((536, 44), "LIVE DEMO", font=f_badge, fill=(15, 23, 42))
+            d = ImageDraw.Draw(img)
+            pill_col = (236, 72, 153, 255) if is_kawaii else (185, 28, 28, 255)
+            d.rounded_rectangle([40, 32, 336, 70], radius=18, fill=pill_col)
+            d.text((54, 41), "OBS透過・WebAudio SE付", font=f_badge, fill=(255, 255, 255, 255))
+            d.rounded_rectangle([410, 32, 680, 70], radius=18, fill=(250, 204, 21, 255))
+            _text_centered(d, 545, 51, skin_tag, f_badge, (15, 23, 42, 255), shadow=None)
 
-        d.text((38, 86), "StreamWheel PRO", font=_font(30), fill=(255, 255, 255))
-        d.text((362, 95), "ホイール / スロット / ガチャ 3演出", font=_font(18), fill=(0, 240, 255))
+            d.text((40, 80), "StreamWheel PRO", font=f_title, fill=(255, 255, 255, 255))
+            d.text((344, 88), "AAA透過スキン＋3演出内蔵", font=f_sub, fill=(249, 168, 212, 255) if is_kawaii else (253, 224, 71, 255))
 
-        if idx < total_spin:
-            t = idx / (total_spin - 1)
-            eased = 1.0 - (1.0 - t) ** 3
-            rot = start_angle + target_delta * eased
-            celebrating = False
-        else:
-            rot = start_angle + target_delta
-            celebrating = True
+            celebrating = idx >= spin_steps
+            if not celebrating:
+                t = idx / (spin_steps - 1)
+                rot = start_angle + target_delta * (1.0 - (1.0 - t) ** 3)
+            else:
+                rot = start_angle + target_delta
 
-        cx, cy, r = 360, 382, 205
-        # Glow ring
-        ring_col = (250, 204, 21) if (celebrating and idx % 2 == 0) else (0, 240, 255)
-        d.ellipse([cx - r - 12, cy - r - 12, cx + r + 12, cy + r + 12], fill=(15, 23, 42), outline=ring_col, width=6)
+            rot_disc = disc.rotate(-rot, resample=Image.Resampling.BICUBIC)
+            _paste_center(img, rot_disc, cx, cy)
+            _paste_center(img, rim, cx, cy)
+            _paste_center(img, cap, cx, cy)
+            kick = 10 if (not celebrating and idx % 2 == 1 and idx < spin_steps - 2) else 0
+            ptr_draw = ptr.rotate(-kick, resample=Image.Resampling.BICUBIC, expand=True) if kick else ptr
+            _paste_center(img, ptr_draw, cx, cy - r - 14)
 
-        for i, (label, col) in enumerate(segments):
-            a0 = rot + i * seg_deg
-            a1 = a0 + seg_deg
-            d.pieslice([cx - r, cy - r, cx + r, cy + r], start=a0, end=a1, fill=col, outline=(255, 255, 255), width=3)
-            mid_rad = math.radians((a0 + a1) / 2.0)
-            tx = cx + math.cos(mid_rad) * (r * 0.62)
-            ty = cy + math.sin(mid_rad) * (r * 0.62)
-            short = label[:4]
-            d.text((tx - 34, ty - 11), short, font=f_slice, fill=(255, 255, 255))
+            if celebrating:
+                step = idx - spin_steps
+                d = ImageDraw.Draw(img)
+                for sx, sy, vx, vy, ccol in confetti_seeds:
+                    px, py = sx + vx * step, sy + vy * step
+                    if 60 < px < W - 60 and 120 < py < 590:
+                        d.rectangle([px, py, px + 9, py + 9], fill=(*ccol, 235))
+                if not is_kawaii:
+                    _paste_center(img, g_banner, cx, 232)
+                d = ImageDraw.Draw(img)
+                d.rounded_rectangle([126, 466, W - 126, 530], radius=18, fill=(15, 23, 42, 240), outline=border_col, width=4)
+                _text_centered(d, cx, 498, f"当選! {segs[0][0]}", f_win, (253, 224, 71, 255))
 
-        # Center cap
-        d.ellipse([cx - 42, cy - 42, cx + 42, cy + 42], fill=(15, 23, 42), outline=(253, 224, 71), width=5)
-        d.text((cx - 20, cy - 15), "GO", font=f_go, fill=(253, 224, 71))
+            d = ImageDraw.Draw(img)
+            d.rounded_rectangle([32, 622, W - 32, 686], radius=16, fill=(20, 30, 54, 242), outline=(56, 189, 248, 255), width=3)
+            _text_centered(d, cx, 654, "FREE版 0円 ／ PRO全10テーマ 980円（AAAリッチスキン対応）", f_sub, (253, 224, 71, 255))
 
-        # Pointer triangle at top
-        wobble = 6 if (not celebrating and idx % 2 == 0 and idx < total_spin - 3) else 0
-        d.polygon(
-            [(cx - 20 + wobble, cy - r - 24), (cx + 20 + wobble, cy - r - 24), (cx, cy - r + 18)],
-            fill=(255, 42, 133),
-            outline=(255, 255, 255),
-        )
-
-        # Celebration confetti & winner pill
-        if celebrating:
-            step = idx - total_spin
-            for sx, sy, vx, vy, ccol in confetti_seeds:
-                px = sx + vx * step
-                py = sy + vy * step
-                if 80 < px < W - 80 and 120 < py < W - 90:
-                    d.rectangle([px, py, px + 10, py + 10], fill=ccol)
-            d.rounded_rectangle([96, 336, W - 96, 426], radius=22, fill=(15, 23, 42), outline=(250, 204, 21), width=5)
-            d.text((190, 350), "当選! 歌枠リクエスト", font=f_win, fill=(253, 224, 71))
-            d.text((262, 392), "効果音＋紙吹雪演出", font=f_badge, fill=(226, 232, 240))
-
-        # Footer bar
-        d.rounded_rectangle([38, 618, W - 38, 682], radius=16, fill=(20, 30, 54), outline=(56, 189, 248), width=3)
-        d.text((62, 636), "FREE版 0円 ／ PRO完全版 980円（全8テーマ・確率重み対応）", font=f_sub, fill=(253, 224, 71))
-
-        frames.append(img)
-        durations.append(75 if idx < total_spin else 140)
+            frames.append(img.convert("RGB"))
+            durations.append(95 if not celebrating else 240)
 
     return _save_gif(frames, out_path, durations)
 

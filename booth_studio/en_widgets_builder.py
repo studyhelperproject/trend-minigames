@@ -69,12 +69,27 @@ def build_stream_wheel_en_html(edition: str, buy_url: str) -> str:
       </div>"""
     )
 
+    og_meta = (
+        """
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="StreamWheel Live Demo — Transparent OBS Wheel &amp; Gacha Overlay" />
+  <meta property="og:description" content="Drop 1 offline HTML into OBS Studio for transparent spinning wheel, slot &amp; gacha alerts with Gothic &amp; Kawaii Crystal AAA skins and built-in SFX." />
+  <meta property="og:url" content="https://studyhelperproject.github.io/trend-minigames/en/demo/wheel/" />
+  <meta property="og:image" content="https://studyhelperproject.github.io/trend-minigames/ogp/streamwheel-aaa.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="StreamWheel Live Demo — Transparent OBS Wheel &amp; Gacha Overlay" />
+  <meta name="twitter:description" content="Drop 1 offline HTML into OBS Studio: Gothic &amp; Kawaii Crystal AAA wheel skins + built-in sound effects." />
+  <meta name="twitter:image" content="https://studyhelperproject.github.io/trend-minigames/ogp/streamwheel-aaa.png" />"""
+        if is_demo
+        else ""
+    )
+
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>StreamWheel {badge} — OBS Transparent Wheel Overlay</title>
+  <title>StreamWheel {badge} — OBS Transparent Wheel Overlay</title>{og_meta}
   <style>
     :root {{
       --bg: rgba(10, 14, 28, 0.90);

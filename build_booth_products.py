@@ -834,6 +834,8 @@ def build_all_booth_deliverables(booth_urls: dict | None = None) -> dict:
     # 3. Generate 500x500 shop icon, 1200x1200 BOOTH thumbnails & 720x720 animated promo GIFs
     make_shop_icon(THUMB_DIR / "00_shop_icon.png")
     make_wheel_thumbnail(THUMB_DIR / "01_streamwheel_thumb.png")
+    (BASE_DIR / "docs" / "ogp").mkdir(parents=True, exist_ok=True)
+    shutil.copy2(THUMB_DIR / "01_streamwheel_thumb.png", BASE_DIR / "docs" / "ogp" / "streamwheel-aaa.png")
     make_counter_thumbnail(THUMB_DIR / "02_streamcounter_thumb.png")
     make_pack_thumbnail(THUMB_DIR / "03_completepack_thumb.png")
     make_themes_gallery_image(THUMB_DIR / "04_themes_preview.png")
