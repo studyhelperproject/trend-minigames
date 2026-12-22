@@ -51,12 +51,20 @@ def upload_video(
     privacy: str,
     secret_path: Path,
     token_path: Path,
+    publish_at: str = "",
 ) -> dict:
     if not video_path.exists():
         raise FileNotFoundError(f"動画ファイルが見つかりません: {video_path}")
 
     creds = get_credentials(secret_path, token_path)
     youtube = build("youtube", "v3", credentials=creds)
+
+    status_body = {
+        "privacyStatus": "private" if publish_at else privacy,
+        "selfDeclaredMadeForKids": False,
+    }
+    if publish_at:
+        status_body["publishAt"] = publish_at
 
     body = {
         "snippet": {
@@ -65,10 +73,7 @@ def upload_video(
             "tags": tags,
             "categoryId": "20",  # Gaming (配信ツール/VTuber向け)
         },
-        "status": {
-            "privacyStatus": privacy,
-            "selfDeclaredMadeForKids": False,
-        },
+        "status": status_body,
     }
 
     media = MediaFileUpload(str(video_path), mimetype="video/mp4", chunksize=1024 * 1024, resumable=True)
@@ -81,12 +86,15 @@ def upload_video(
             print(f"Uploading... {int(status.progress() * 100)}%", flush=True)
 
     video_id = response["id"]
-    return {
+    result = {
         "video_id": video_id,
         "shorts_url": f"https://youtube.com/shorts/{video_id}",
         "watch_url": f"https://www.youtube.com/watch?v={video_id}",
-        "privacyStatus": response.get("status", {}).get("privacyStatus", privacy),
+        "privacyStatus": response.get("status", {}).get("privacyStatus", status_body["privacyStatus"]),
     }
+    if publish_at:
+        result["publishAt"] = response.get("status", {}).get("publishAt", publish_at)
+    return result
 
 
 def main():
@@ -97,6 +105,7 @@ def main():
     parser.add_argument("--description-file", type=Path, help="説明欄テキストファイルパス")
     parser.add_argument("--tags", default="OBS素材,VTuber素材,配信素材,Shorts", help="カンマ区切りタグ")
     parser.add_argument("--privacy", choices=["public", "unlisted", "private"], default="public", help="公開設定")
+    parser.add_argument("--publish-at", default="", help="予約公開日時 (ISO 8601 UTC 例: 2026-12-23T10:00:00Z)")
     parser.add_argument("--secret", type=Path, default=DEFAULT_SECRET, help="client_secret JSONパス")
     parser.add_argument("--token", type=Path, default=DEFAULT_TOKEN, help="保存先token JSONパス")
     parser.add_argument("--auth-only", action="store_true", help="OAuthトークン取得・更新のみ実行")
@@ -123,6 +132,7 @@ def main():
         privacy=args.privacy,
         secret_path=args.secret,
         token_path=args.token,
+        publish_at=args.publish_at,
     )
     print("PUBLISHED:", res)
 

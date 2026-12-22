@@ -490,11 +490,408 @@ def generate_short_video(lang: str, out_path: Path, capture_strip: bool = False)
     return {"file": str(out_path), "bytes": out_path.stat().st_size, "frames": TOTAL_FRAMES, "fps": FPS}
 
 
+def _synthesize_event_audio(wav_path: Path, events: list) -> None:
+    """events: list of (start_s, dur_s, freq, amp, decay, overtone)"""
+    total_samples = int(DURATION_SEC * SAMPLE_RATE)
+    buf = np.zeros(total_samples, dtype=np.float32)
+    for start_s, dur_s, freq, amp, decay, overtone in events:
+        i0 = int(start_s * SAMPLE_RATE)
+        n = int(dur_s * SAMPLE_RATE)
+        if i0 >= total_samples or n <= 0:
+            continue
+        n = min(n, total_samples - i0)
+        tt = np.arange(n, dtype=np.float32) / SAMPLE_RATE
+        env = np.exp(-decay * tt) * np.minimum(1.0, tt / 0.003)
+        sig = np.sin(2.0 * np.pi * freq * tt) + overtone * np.sin(4.0 * np.pi * freq * tt)
+        buf[i0 : i0 + n] += amp * env * sig
+    peak = np.max(np.abs(buf))
+    if peak > 0.92:
+        buf = buf * (0.92 / peak)
+    pcm = (np.clip(buf, -1.0, 1.0) * 32767.0).astype(np.int16)
+    stereo = np.column_stack([pcm, pcm]).ravel()
+    with wave.open(str(wav_path), "wb") as wf:
+        wf.setnchannels(2)
+        wf.setsampwidth(2)
+        wf.setframerate(SAMPLE_RATE)
+        wf.writeframes(stereo.tobytes())
+
+
+def _save_qa_strip(strip_frames: dict, strip_path: Path) -> None:
+    if len(strip_frames) != 4:
+        return
+    strip_path.parent.mkdir(parents=True, exist_ok=True)
+    ordered = [strip_frames[k] for k in sorted(strip_frames)]
+    thumb_w, thumb_h = 360, 640
+    strip = Image.new("RGB", (thumb_w * 4, thumb_h), (10, 10, 16))
+    for idx, fr in enumerate(ordered):
+        strip.paste(fr.resize((thumb_w, thumb_h), Image.Resampling.LANCZOS), (idx * thumb_w, 0))
+    strip.save(strip_path, "PNG")
+
+
+def _encode_frames(out_path: Path, wav_path: Path, frame_iter, strip_targets: set, strip_path: Path = None) -> dict:
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    ffmpeg_exe = imageio_ffmpeg.get_ffmpeg_exe()
+    cmd = [
+        ffmpeg_exe, "-y",
+        "-f", "rawvideo", "-vcodec", "rawvideo",
+        "-s", f"{W}x{H}", "-pix_fmt", "rgb24", "-r", str(FPS),
+        "-i", "-", "-i", str(wav_path),
+        "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p",
+        "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", "-shortest",
+        str(out_path),
+    ]
+    proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    strip_frames = {}
+    for frame_idx, rgb in enumerate(frame_iter):
+        if strip_path is not None and frame_idx in strip_targets:
+            strip_frames[frame_idx] = rgb.copy()
+        proc.stdin.write(rgb.tobytes())
+    proc.stdin.close()
+    stderr_out = proc.stderr.read().decode("utf-8", errors="ignore")
+    ret = proc.wait()
+    if ret != 0:
+        raise RuntimeError(f"ffmpeg failed ({ret}): {stderr_out[-600:]}")
+    if strip_path is not None:
+        _save_qa_strip(strip_frames, strip_path)
+    return {"file": str(out_path), "bytes": out_path.stat().st_size, "frames": TOTAL_FRAMES, "fps": FPS}
+
+
+def _draw_common_chrome(img: Image.Image, badge_txt: str, badge_bg: tuple, hook_1: str, hook_2: str,
+                        mode_pill: str, mode_col: tuple, cta_1: str, cta_2: str, cta_outline: tuple,
+                        fonts: dict) -> ImageDraw.ImageDraw:
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle([140, 84, W - 140, 146], radius=31, fill=badge_bg)
+    _text_centered(d, 540, 115, badge_txt, fonts["badge"], (255, 255, 255, 255), shadow=None)
+    _text_centered(d, 540, 205, hook_1, fonts["hook1"], (253, 224, 71, 255))
+    _text_centered(d, 540, 280, hook_2, fonts["hook2"], (248, 250, 252, 255))
+    d.rounded_rectangle([190, 332, W - 190, 386], radius=24, fill=(15, 23, 42, 255), outline=mode_col, width=3)
+    _text_centered(d, 540, 359, mode_pill, fonts["mode"], mode_col, shadow=(0, 0, 0, 200))
+    d.rounded_rectangle([72, 1315, W - 72, 1495], radius=28, fill=(15, 23, 42, 242), outline=cta_outline, width=4)
+    _text_centered(d, 540, 1375, cta_1, fonts["cta1"], (253, 224, 71, 255))
+    _text_centered(d, 540, 1442, cta_2, fonts["cta2"], (248, 250, 252, 255))
+    return d
+
+
+def generate_counter_short_video(lang: str, out_path: Path, capture_strip: bool = False) -> dict:
+    is_jp = lang == "jp"
+    fonts = {
+        "badge": _font(31), "hook1": _font(58 if is_jp else 56), "hook2": _font(42 if is_jp else 39),
+        "mode": _font(29), "cta1": _font(39), "cta2": _font(31),
+        "big": _font(118), "med": _font(44), "sub": _font(34), "tab": _font(26), "row": _font(36),
+    }
+    if is_jp:
+        badge_txt = "OBS透過・自動保存・ショートカット対応"
+        hook_1, hook_2 = "OBSにD&Dするだけ！", "4大配信カウンター統合ボード"
+        tabs = ["デス数", "勝敗/連勝", "参加型キュー", "作業タイマー"]
+        mode_pills = [
+            "MODE 1/4 : DEATH & GOAL COUNTER",
+            "MODE 2/4 : WIN / LOSS & STREAK",
+            "MODE 3/4 : VIEWER QUEUE ROTATION",
+            "MODE 4/4 : POMODORO STREAM TIMER",
+        ]
+        cta_1, cta_2 = "無料版 0円 ／ PRO 4-in-1 980円", "ライブデモ＆DLは概要欄・プロフへ"
+        lbl_death, lbl_streak, lbl_now, lbl_wait, lbl_next, lbl_work = (
+            "デス数カウンター", "連勝ストリーク達成！", "プレイ中 (NOW PLAYING)", "待機リスト (QUEUE)",
+            "▶ 次の人に交代（1クリック）", "集中セッション（25分）",
+        )
+        players_init = ["さくら", "れん", "あおい", "かいと", "みお"]
+    else:
+        badge_txt = "OBS Transparent • Auto-Save • Hotkeys"
+        hook_1, hook_2 = "4-in-1 OBS Stream Counter!", "Death, Wins, Queue & Timer"
+        tabs = ["Deaths", "Win/Loss", "Queue", "Timer"]
+        mode_pills = [
+            "MODE 1/4 : DEATH & GOAL COUNTER",
+            "MODE 2/4 : WIN / LOSS & STREAK",
+            "MODE 3/4 : VIEWER QUEUE ROTATION",
+            "MODE 4/4 : POMODORO STREAM TIMER",
+        ]
+        cta_1, cta_2 = "FREE Edition + PRO 4-in-1 ($9)", "Try Live Demo — Link in Bio & Desc"
+        lbl_death, lbl_streak, lbl_now, lbl_wait, lbl_next, lbl_work = (
+            "DEATH & GOAL COUNTER", "5 WIN STREAK!!", "NOW PLAYING", "WAITING QUEUE",
+            "▶ Next Viewer (1-Click)", "FOCUS SESSION (25m)",
+        )
+        players_init = ["Sakura", "Ren", "Aoi", "Kaito", "Mio"]
+
+    hud_panel = _fit_rgba(_load_rgba("gothic_roulette", "hud_panel.png"), 880, 270)
+    divider = _fit_rgba(_load_rgba("gothic_roulette", "divider.png"), 840, 88)
+    g_tl = _fit_rgba(_load_rgba("gothic_roulette", "corner_tl.png"), 128, 128)
+    g_tr = g_tl.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+    g_bl = g_tl.transpose(Image.Transpose.FLIP_TOP_BOTTOM)
+    g_br = g_tr.transpose(Image.Transpose.FLIP_TOP_BOTTOM)
+    bg = _make_checker_bg((10, 16, 28), (15, 24, 42))
+
+    # Audio SE events (mode pop + death ticks + streak chime + queue swap + timer tick)
+    events = [
+        (0.7, 0.08, 520.0, 0.22, 42.0, 0.25), (1.4, 0.08, 560.0, 0.22, 42.0, 0.25), (2.2, 0.09, 610.0, 0.24, 38.0, 0.25),
+        (3.5, 0.14, 700.0, 0.18, 22.0, 0.2),
+        (4.3, 0.12, 587.3, 0.20, 18.0, 0.2), (5.0, 0.12, 659.3, 0.22, 18.0, 0.2),
+        (5.6, 0.45, 784.0, 0.20, 6.0, 0.3), (5.68, 0.50, 1046.5, 0.22, 6.0, 0.3),
+        (7.0, 0.14, 700.0, 0.18, 22.0, 0.2),
+        (8.6, 0.12, 880.0, 0.20, 20.0, 0.2), (10.5, 0.14, 700.0, 0.18, 22.0, 0.2),
+        (11.5, 0.04, 1200.0, 0.14, 90.0, 0.1), (12.5, 0.04, 1200.0, 0.14, 90.0, 0.1),
+    ]
+
+    mode_colors = [(248, 113, 113, 255), (250, 204, 21, 255), (56, 189, 248, 255), (74, 222, 128, 255)]
+    strip_targets = {int(2.0 * FPS), int(5.5 * FPS), int(9.0 * FPS), int(12.5 * FPS)}
+    strip_path = QA_STRIP_PATH.parent / "counter_qa_strip.png" if capture_strip else None
+
+    def frames():
+        for frame_idx in range(TOTAL_FRAMES):
+            t_sec = frame_idx / FPS
+            mode = min(3, int(t_sec // 3.5))
+            lt = t_sec - mode * 3.5
+            mcol = mode_colors[mode]
+            img = bg.copy()
+            d = _draw_common_chrome(
+                img, badge_txt, (14, 165, 233, 255), hook_1, hook_2,
+                mode_pills[mode], mcol, cta_1, cta_2, mcol, fonts,
+            )
+
+            # Card container (y=414..1286)
+            d.rounded_rectangle([48, 414, W - 48, 1286], radius=32, fill=(10, 15, 28, 218), outline=mcol, width=5)
+            img.alpha_composite(g_tl, (52, 418))
+            img.alpha_composite(g_tr, (W - 52 - g_tr.width, 418))
+            img.alpha_composite(g_bl, (52, 1286 - g_bl.height - 4))
+            img.alpha_composite(g_br, (W - 52 - g_br.width, 1286 - g_br.height - 4))
+            d = ImageDraw.Draw(img)
+
+            # Top mode tabs inside card
+            tx = 96
+            for ti, tname in enumerate(tabs):
+                active = ti == mode
+                tb_bg = mcol if active else (24, 34, 54, 255)
+                tb_fg = (15, 23, 42, 255) if active else (148, 163, 184, 255)
+                d.rounded_rectangle([tx, 458, tx + 210, 520], radius=16, fill=tb_bg)
+                _text_centered(d, tx + 105, 489, tname, fonts["tab"], tb_fg, shadow=None)
+                tx += 226
+
+            _paste_center(img, divider, 540, 565)
+            d = ImageDraw.Draw(img)
+
+            if mode == 0:
+                deaths = 42 + (1 if lt >= 0.7 else 0) + (1 if lt >= 1.4 else 0) + (1 if lt >= 2.2 else 0)
+                _text_centered(d, 540, 645, lbl_death, fonts["med"], (248, 113, 113, 255))
+                _paste_center(img, hud_panel, 540, 815)
+                d = ImageDraw.Draw(img)
+                _text_centered(d, 540, 812, f"{deaths} / 50", fonts["big"], (255, 255, 255, 255))
+                # Progress bar
+                d.rounded_rectangle([120, 995, W - 120, 1060], radius=30, fill=(30, 41, 59, 255), outline=(248, 113, 113, 255), width=4)
+                bw = int((W - 240) * (deaths / 50.0))
+                d.rounded_rectangle([120, 995, 120 + bw, 1060], radius=30, fill=(239, 68, 68, 255))
+                _text_centered(d, 540, 1140, f"{int(deaths / 50.0 * 100)}%  •  Hotkeys: [↑] +1 / [↓] -1", fonts["sub"], (226, 232, 240, 255))
+            elif mode == 1:
+                wins = 12 + (1 if lt >= 0.8 else 0) + (1 if lt >= 1.5 else 0) + (1 if lt >= 2.1 else 0)
+                streak = 2 + (1 if lt >= 0.8 else 0) + (1 if lt >= 1.5 else 0) + (1 if lt >= 2.1 else 0)
+                _text_centered(d, 540, 645, "RANKED MATCH SCORE", fonts["med"], (250, 204, 21, 255))
+                _paste_center(img, hud_panel, 540, 815)
+                d = ImageDraw.Draw(img)
+                _text_centered(d, 540, 812, f"{wins}W  -  4L", fonts["big"], (255, 255, 255, 255))
+                badge_outline = (250, 204, 21, 255) if streak >= 5 else (56, 189, 248, 255)
+                badge_fill = (180, 83, 9, 235) if streak >= 5 else (30, 41, 59, 235)
+                d.rounded_rectangle([180, 990, W - 180, 1086], radius=24, fill=badge_fill, outline=badge_outline, width=5)
+                st_txt = lbl_streak if streak >= 5 else f"STREAK: {streak} WINS"
+                _text_centered(d, 540, 1038, st_txt, fonts["med"], (253, 224, 71, 255))
+                _text_centered(d, 540, 1155, f"WIN RATE: {int(wins / (wins + 4) * 100)}%", fonts["sub"], (226, 232, 240, 255))
+            elif mode == 2:
+                shifted = 1 if lt >= 1.6 else 0
+                cur_p = players_init[shifted]
+                wait_list = players_init[shifted + 1 : shifted + 4]
+                _text_centered(d, 540, 635, lbl_now, fonts["sub"], (56, 189, 248, 255))
+                d.rounded_rectangle([110, 680, W - 110, 785], radius=22, fill=(14, 165, 233, 62), outline=(56, 189, 248, 255), width=4)
+                _text_centered(d, 540, 732, f"★  {cur_p}", fonts["med"], (255, 255, 255, 255))
+                _text_centered(d, 540, 835, lbl_wait, fonts["sub"], (148, 163, 184, 255))
+                for wi, pname in enumerate(wait_list):
+                    ry = 875 + wi * 78
+                    d.rounded_rectangle([140, ry, W - 140, ry + 64], radius=16, fill=(24, 34, 54, 240), outline=(71, 85, 105, 255), width=2)
+                    _text_centered(d, 540, ry + 32, f"{wi + 1}.  {pname}", fonts["row"], (226, 232, 240, 255))
+                btn_fill = (250, 204, 21, 255) if 1.45 <= lt <= 1.75 else (14, 165, 233, 255)
+                btn_fg = (15, 23, 42, 255)
+                d.rounded_rectangle([210, 1135, W - 210, 1212], radius=22, fill=btn_fill)
+                _text_centered(d, 540, 1173, lbl_next, fonts["sub"], btn_fg, shadow=None)
+            else:
+                secs_left = max(0, 25 * 60 - int(lt))
+                mm, ss = secs_left // 60, secs_left % 60
+                _text_centered(d, 540, 645, lbl_work, fonts["med"], (74, 222, 128, 255))
+                # Circular timer ring
+                rcx, rcy, rr = 540, 900, 195
+                d.ellipse([rcx - rr, rcy - rr, rcx + rr, rcy + rr], outline=(30, 41, 59, 255), width=22)
+                frac = secs_left / (25 * 60)
+                d.arc([rcx - rr, rcy - rr, rcx + rr, rcy + rr], start=-90, end=-90 + 360 * frac, fill=(74, 222, 128, 255), width=22)
+                _text_centered(d, rcx, rcy, f"{mm:02d}:{ss:02d}", _font(96), (255, 255, 255, 255))
+                _text_centered(d, 540, 1175, "LocalStorage Auto-Save • Zero Setup", fonts["sub"], (203, 213, 225, 255))
+
+            yield img.convert("RGB")
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+        wav_path = Path(tmpdir) / "counter.wav"
+        _synthesize_event_audio(wav_path, events)
+        return _encode_frames(out_path, wav_path, frames(), strip_targets, strip_path)
+
+
+def generate_vote_short_video(lang: str, out_path: Path, capture_strip: bool = False) -> dict:
+    is_jp = lang == "jp"
+    fonts = {
+        "badge": _font(30), "hook1": _font(56 if is_jp else 54), "hook2": _font(42 if is_jp else 38),
+        "mode": _font(29), "cta1": _font(39), "cta2": _font(31),
+        "big": _font(104), "med": _font(42), "sub": _font(31), "tab": _font(26), "row": _font(34),
+    }
+    if is_jp:
+        badge_txt = "わんコメ連携・単体シミュレーション対応"
+        hook_1, hook_2 = "わんコメ連携＆単体OK！", "視聴者投票＆ハイプゲージ"
+        tabs = ["① 視聴者投票", "② ハイプゲージ", "③ 2陣営VS綱引き"]
+        mode_pills = [
+            "MODE 1/3 : LIVE CHAT POLL (1-4)",
+            "MODE 2/3 : GIFT HYPE GAUGE FEVER",
+            "MODE 3/3 : 2-TEAM CHAT VS BATTLE",
+        ]
+        cta_1, cta_2 = "無料版 0円 ／ PRO 3-in-1 1,280円", "ライブデモ＆DLは概要欄・プロフへ"
+        poll_q = "次の企画どれがいい？コメントで投票！"
+        poll_rows = [("1", "ホラーゲーム実況", (244, 63, 94)), ("2", "視聴者参加型カスタム", (14, 165, 233)), ("3", "リクエスト歌枠", (168, 85, 247))]
+        hype_q = "コメント＆スパチャでゲージを満タンに！"
+        fever_txt = "100% 達成! FEVER 紙吹雪発動!!"
+        vs_q = "究極の2択！コメント綱引きバトル"
+        vs_l, vs_r = "きのこ派", "たけのこ派"
+        chat_logs = ["れん: 1 ホラゲー見たい！", "あおい: 2 参加型希望!", "みお: 1 絶対ホラーｗ"]
+        hype_log = "あおい (ギフト): ナイス! +5pt 加算！"
+        vs_log = "かいと: きのこ派しか勝たん！ → 左+1"
+    else:
+        badge_txt = "OneComme OneSDK • Offline Simulator"
+        hook_1, hook_2 = "Live Chat Poll & Hype Gauge!", "Offline OBS Browser Source"
+        tabs = ["1. Live Poll", "2. Hype Gauge", "3. VS Battle"]
+        mode_pills = [
+            "MODE 1/3 : LIVE CHAT POLL (1-4)",
+            "MODE 2/3 : GIFT HYPE GAUGE FEVER",
+            "MODE 3/3 : 2-TEAM CHAT VS BATTLE",
+        ]
+        cta_1, cta_2 = "FREE Edition + PRO 3-in-1 ($12)", "Try Live Demo — Link in Bio & Desc"
+        poll_q = "Vote next stream game in chat!"
+        poll_rows = [("1", "Horror Game Night", (244, 63, 94)), ("2", "Viewer Customs", (14, 165, 233)), ("3", "Karaoke / Chill", (168, 85, 247))]
+        hype_q = "Fill the Hype Gauge with Chat & Gifts!"
+        fever_txt = "100% FEVER!! CONFETTI BURST!!"
+        vs_q = "2-Team Live Chat Tug-of-War!"
+        vs_l, vs_r = "TEAM FIRE", "TEAM ICE"
+        chat_logs = ["Ren: 1 horror pls!", "Aoi: 2 customs!", "Mio: 1 let's go!"]
+        hype_log = "Aoi (Gift): Let's go! +5pt HYPE!"
+        vs_log = "Kaito: Team Fire!! -> Left +1"
+
+    bg = _make_checker_bg((12, 16, 32), (18, 26, 48))
+    rng = np.random.default_rng(77)
+    confetti = [
+        (float(rng.integers(140, 940)), float(rng.integers(560, 900)), float(rng.integers(-170, 170)),
+         float(rng.integers(90, 290)), int(rng.integers(12, 22)), tuple(int(c) for c in rng.choice([255, 250, 244, 56, 167], size=3)))
+        for _ in range(36)
+    ]
+
+    # Audio events (vote ticks + FEVER fanfare at 7.3s + tug hits)
+    events = [
+        (0.8, 0.06, 660.0, 0.16, 55.0, 0.2), (1.7, 0.06, 740.0, 0.16, 55.0, 0.2), (2.7, 0.06, 820.0, 0.16, 55.0, 0.2),
+        (4.6, 0.12, 580.0, 0.18, 24.0, 0.2),
+        (5.5, 0.08, 660.0, 0.18, 35.0, 0.2), (6.4, 0.08, 784.0, 0.20, 35.0, 0.2),
+        (7.3, 0.50, 523.25, 0.22, 6.0, 0.3), (7.38, 0.50, 659.25, 0.22, 6.0, 0.3),
+        (7.46, 0.55, 783.99, 0.22, 6.0, 0.3), (7.54, 0.65, 1046.50, 0.24, 5.5, 0.3),
+        (9.3, 0.12, 580.0, 0.18, 24.0, 0.2),
+        (10.3, 0.07, 500.0, 0.18, 40.0, 0.2), (11.5, 0.07, 560.0, 0.18, 40.0, 0.2),
+    ]
+    strip_targets = {int(2.0 * FPS), int(6.0 * FPS), int(8.2 * FPS), int(12.0 * FPS)}
+    strip_path = QA_STRIP_PATH.parent / "vote_qa_strip.png" if capture_strip else None
+    scene_cols = [(14, 165, 233, 255), (236, 72, 153, 255), (250, 204, 21, 255)]
+
+    def frames():
+        for frame_idx in range(TOTAL_FRAMES):
+            t_sec = frame_idx / FPS
+            scene = 0 if t_sec < 4.6 else (1 if t_sec < 9.3 else 2)
+            lt = t_sec - (0.0 if scene == 0 else (4.6 if scene == 1 else 9.3))
+            scol = scene_cols[scene]
+            if scene == 1 and t_sec >= 7.3:
+                scol = (250, 204, 21, 255)
+            img = bg.copy()
+            d = _draw_common_chrome(
+                img, badge_txt, (236, 72, 153, 255), hook_1, hook_2,
+                mode_pills[scene], scol, cta_1, cta_2, scol, fonts,
+            )
+
+            d.rounded_rectangle([48, 414, W - 48, 1286], radius=32, fill=(10, 15, 30, 224), outline=scol, width=5)
+
+            # Tabs
+            tx = 92
+            for ti, tname in enumerate(tabs):
+                active = ti == scene
+                d.rounded_rectangle([tx, 456, tx + 286, 520], radius=16, fill=scol if active else (24, 34, 54, 255))
+                _text_centered(d, tx + 143, 488, tname, fonts["tab"], (15, 23, 42, 255) if active else (148, 163, 184, 255), shadow=None)
+                tx += 305
+
+            if scene == 0:
+                _text_centered(d, 540, 588, poll_q, fonts["med"], (253, 224, 71, 255))
+                p = min(1.0, lt / 3.4)
+                counts = [int(14 + p * 34), int(10 + p * 18), int(6 + p * 12)]
+                tot = sum(counts)
+                for idx, ((key, label, col), cnt) in enumerate(zip(poll_rows, counts)):
+                    y0 = 665 + idx * 138
+                    pct = int(round(cnt / tot * 100))
+                    d.rounded_rectangle([96, y0, W - 96, y0 + 106], radius=22, fill=(24, 34, 58, 255), outline=(*col, 255), width=4)
+                    bw = max(84, int((W - 192) * (pct / 100.0)))
+                    d.rounded_rectangle([96, y0, 96 + bw, y0 + 106], radius=22, fill=(*col, 235))
+                    d.text((130, y0 + 30), f"[{key}] {label}", font=fonts["row"], fill=(255, 255, 255, 255))
+                    _text_centered(d, W - 210, y0 + 53, f"{pct}% ({cnt})", fonts["row"], (255, 255, 255, 255))
+                log_i = min(2, int(lt / 1.2))
+                d.rounded_rectangle([96, 1118, W - 96, 1206], radius=18, fill=(20, 30, 54, 240), outline=(56, 189, 248, 220), width=3)
+                _text_centered(d, 540, 1162, f"▶ {chat_logs[log_i]}   (Total {tot})", fonts["sub"], (125, 211, 252, 255))
+            elif scene == 1:
+                _text_centered(d, 540, 588, hype_q, fonts["med"], (125, 211, 252, 255))
+                pct = min(100, int(55 + (lt / 2.7) * 45))
+                is_fever = pct >= 100
+                _text_centered(d, 540, 725, f"{pct}%", fonts["big"], (253, 224, 71, 255) if is_fever else (244, 114, 182, 255))
+                d.rounded_rectangle([96, 825, W - 96, 922], radius=46, fill=(30, 41, 59, 255), outline=scol, width=5)
+                fw = max(60, int((W - 192) * (pct / 100.0)))
+                d.rounded_rectangle([96, 825, 96 + fw, 922], radius=46, fill=(250, 204, 21, 255) if is_fever else (236, 72, 153, 255))
+                if is_fever:
+                    el = t_sec - 7.3
+                    for cx0, cy0, vx, vy, sz, ccol in confetti:
+                        px, py = cx0 + vx * el, cy0 + vy * el - 140 * math.sin(min(math.pi, el * 2.4))
+                        if 65 < px < W - 65 and 530 < py < 1265:
+                            d.rectangle([px, py, px + sz, py + sz], fill=(*ccol, 240))
+                    d.rounded_rectangle([120, 968, W - 120, 1068], radius=24, fill=(190, 18, 60, 245), outline=(250, 204, 21, 255), width=5)
+                    _text_centered(d, 540, 1018, fever_txt, fonts["med"], (253, 224, 71, 255))
+                d.rounded_rectangle([96, 1122, W - 96, 1210], radius=18, fill=(20, 30, 54, 240), outline=(74, 222, 128, 220), width=3)
+                _text_centered(d, 540, 1166, f"▶ {hype_log}", fonts["sub"], (134, 239, 172, 255))
+            else:
+                _text_centered(d, 540, 588, vs_q, fonts["med"], (253, 224, 71, 255))
+                lpct = min(64, int(48 + lt * 4.5 + 3.0 * math.sin(lt * 5.0)))
+                rpct = 100 - lpct
+                _text_centered(d, 280, 745, f"{vs_l} {lpct}%", fonts["med"], (251, 113, 133, 255))
+                _text_centered(d, 800, 745, f"{rpct}% {vs_r}", fonts["med"], (56, 189, 248, 255))
+                d.rounded_rectangle([96, 815, W - 96, 935], radius=48, fill=(14, 165, 233, 255), outline=(255, 255, 255, 255), width=5)
+                lw = int((W - 192) * (lpct / 100.0))
+                d.rounded_rectangle([96, 815, 96 + lw, 935], radius=48, fill=(236, 72, 153, 255))
+                d.rectangle([96 + lw - 6, 802, 96 + lw + 6, 948], fill=(250, 204, 21, 255))
+                _text_centered(d, 540, 1020, "VS", _font(64), (253, 224, 71, 255))
+                d.rounded_rectangle([96, 1122, W - 96, 1210], radius=18, fill=(20, 30, 54, 240), outline=(251, 113, 133, 220), width=3)
+                _text_centered(d, 540, 1166, f"▶ {vs_log}", fonts["sub"], (253, 164, 175, 255))
+
+            yield img.convert("RGB")
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+        wav_path = Path(tmpdir) / "vote.wav"
+        _synthesize_event_audio(wav_path, events)
+        return _encode_frames(out_path, wav_path, frames(), strip_targets, strip_path)
+
+
 def main():
-    res_jp = generate_short_video("jp", OUT_VIDEO_DIR / "01_streamwheel_jp_short.mp4", capture_strip=True)
-    res_en = generate_short_video("en", OUT_VIDEO_DIR / "02_streamwheel_en_short.mp4", capture_strip=False)
-    print("JP:", res_jp)
-    print("EN:", res_en)
+    import argparse
+    parser = argparse.ArgumentParser(description="Generate 9:16 OBS widget Shorts videos")
+    parser.add_argument("--only", default="all", help="all または wheel,counter,vote のカンマ区切り")
+    args = parser.parse_args()
+    targets = {"wheel", "counter", "vote"} if args.only == "all" else {t.strip() for t in args.only.split(",")}
+
+    if "wheel" in targets:
+        print("WHEEL_JP:", generate_short_video("jp", OUT_VIDEO_DIR / "01_streamwheel_jp_short.mp4", capture_strip=True))
+        print("WHEEL_EN:", generate_short_video("en", OUT_VIDEO_DIR / "02_streamwheel_en_short.mp4", capture_strip=False))
+    if "counter" in targets:
+        print("COUNTER_JP:", generate_counter_short_video("jp", OUT_VIDEO_DIR / "03_streamcounter_jp_short.mp4", capture_strip=True))
+        print("COUNTER_EN:", generate_counter_short_video("en", OUT_VIDEO_DIR / "04_streamcounter_en_short.mp4", capture_strip=False))
+    if "vote" in targets:
+        print("VOTE_JP:", generate_vote_short_video("jp", OUT_VIDEO_DIR / "05_streamvote_jp_short.mp4", capture_strip=True))
+        print("VOTE_EN:", generate_vote_short_video("en", OUT_VIDEO_DIR / "06_streamvote_en_short.mp4", capture_strip=False))
 
 
 if __name__ == "__main__":
